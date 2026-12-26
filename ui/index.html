@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Dark Earth Companion</title>
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<div class="desk" id="railnav">
+<button id="wordmark" onclick="paths.resume()" aria-label="Path explorer"><span id="seal"></span><span>Dark Earth<small>Companion</small></span></button>
+<div id="sections"></div>
+<button id="options" title="Options" aria-label="Options" onclick="settings.open(false)"><svg class="di" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span>Options</span></button>
+<button id="about" onclick="go('guide')"></button>
+</div>
+<div class="desk" id="toolbar">
+<button id="fold" aria-label="Toggle sidebar" title="Toggle sidebar (Ctrl+B)"></button>
+<button id="prevView" aria-label="Back" title="Back (Alt+Left)" onclick="travel(-1)"></button>
+<button id="nextView" aria-label="Forward" title="Forward (Alt+Right)" onclick="travel(1)"></button>
+<b id="viewTitle"></b>
+<nav id="subnav" aria-label="Section views"></nav>
+<button id="look" aria-label="Search everything" onclick="finder()"></button>
+<button id="marks" aria-label="Bookmarks" title="Bookmarked scenes" onclick="bookmarks()"></button>
+<button id="onTop" aria-label="Always on top" aria-pressed="false" title="Keep window on top"></button>
+</div>
+<main id="main" class="wrap"></main>
+<dialog id="panel" aria-label="Field notes"><div class="row top"><button id="back" onclick="previous()">← Back</button><span>FIELD NOTES</span><button onclick="closePanel()">Close ×</button></div><div id="content"></div></dialog>
+<dialog id="hub" class="desk" aria-labelledby="hubTitle"><div id="hubHead"><h2 id="hubTitle"></h2><button id="hubClose" aria-label="Close" onclick="hub.close()"></button></div><div id="hubBody"></div></dialog>
+<!--DATABASE-->
+<script src="/desktop.js"></script>
+</body></html>

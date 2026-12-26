@@ -1,0 +1,54 @@
+/* Options and the first-launch connection dialog share one form. */
+#railnav #options{border-radius:0;padding:10px 24px;color:var(--fog);border-top:1px solid var(--rim)}
+#railnav #about{border-top:none;padding-top:8px}
+body.slim:not(.drawer) #railnav #options{padding-inline:0}
+#preferences{width:min(590px,94vw);max-height:92vh;border:1px solid var(--rim);background:var(--pane);color:var(--snow);border-radius:15px;box-shadow:0 24px 85px #0006;overscroll-behavior:contain}
+#preferences::backdrop{background:#031011b8;backdrop-filter:blur(4px)}
+#setup{padding:24px 28px}
+.prefHead,.pathEntry,.prefActions,.appearance,.themeSwitch,.foundFiles{display:flex;align-items:center;gap:12px}
+.prefHead{padding-bottom:20px}
+.prefHead h2{color:var(--snow);font:30px/1.1 Georgia,serif;margin:4px 0 0}
+.prefHead .micro{color:var(--brass)}
+.prefSeal{width:53px;height:53px;flex-shrink:0;color:var(--brass)}
+.prefSeal svg{height:100%;width:100%}
+.prefClose{margin-left:auto;align-self:start;font-size:23px;color:var(--fog);padding:4px}
+.prefGroup{border-top:1px solid var(--rim);padding:18px 0}
+.prefGroup label,.appearance b{font-weight:600;font-size:16px}
+#preferences p,#folderInfo{margin:4px 0 0;font-size:14px;color:var(--fog)}
+#preferences b{color:var(--snow)}
+#preferences .prefWarning{color:light-dark(#a03c13,#ffbc91)}
+.pathEntry{gap:8px;margin:13px 0 6px}
+.pathEntry input{flex:1;min-width:0;width:100%;border:1px solid var(--rim);padding:11px 12px;color:var(--snow);background:var(--ground);border-radius:7px;font:14px 'Segoe UI',sans-serif}
+#setup button:not(.prefClose){padding:10px 14px;border:1px solid var(--rim);border-radius:7px;font-size:14px;font-weight:600;color:var(--snow);background:var(--ground);white-space:nowrap}
+#setup button:not(.prefClose):hover{border-color:var(--jade)}
+#setup :is(button,input):focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.foundFiles{color:var(--jade);font-size:13px;gap:5px 16px;flex-wrap:wrap;margin-top:8px}
+.appearance,.prefActions{justify-content:space-between;flex-wrap:wrap}
+.appearance{border-bottom:1px solid var(--rim)}
+.themeSwitch{gap:5px}
+.themeSwitch span{font-size:17px;margin-right:4px;line-height:1}
+#setup button[data-mode][aria-pressed=true]{color:var(--jade);background:light-dark(#dceee8,#1b4142);border-color:var(--jade)}
+#setup button.prefSave{background:light-dark(#165c57,#f2d398);color:light-dark(#fff,#112326);border-color:transparent}
+#setup button.prefSave:hover{filter:brightness(1.07)}
+#setup #skipFolder{color:var(--fog);background:none;border-color:transparent;padding-inline:0}
+#setup #skipFolder:hover{color:var(--snow);text-decoration:underline}
+#preferences .prefNote{margin:16px 0 20px;font-size:13px}
+#folderInfo:empty{display:none}
+@media(max-width:600px),(max-height:610px){
+ #setup{padding:16px 19px}
+ .prefHead{padding-bottom:12px}
+ .prefHead h2{font-size:25px}
+ .prefGroup{padding:12px 0}
+ #preferences .prefNote{margin:10px 0 14px}
+}
+/* Diagrams and textured surfaces keep their night sky. */
+html[data-theme=light],html[data-theme=light] .desk{color-scheme:light}
+html[data-theme=light]{--ground:#f3f4ef;--recess:#e7eeea;--pane:#fffffb;--rim:#c5d5cf;--brass:#87551d;--snow:#142e31;--fog:#46615f;--jade:#116358;--ink:#193235;--sub:#4c6361;--pat:#106859;--orange:#9a411b;--f:#f3f4ef;--paper:#fffffc;--line:#c8d6d1;--char:#e6eeeb;scrollbar-color:#86a39b var(--ground)}
+html[data-theme=light] #railnav{background:var(--recess)}
+html[data-theme=light] #toolbar{background:var(--pane)}
+html[data-theme=light] .desk #seal,html[data-theme=light] .prefSeal{filter:brightness(.63) saturate(1.5)}
+html[data-theme=light] :is(.bcanvas,.dkcanvas,.filmStill,.filmScreen,de-model,de-room){color-scheme:dark;--snow:#eef1e8;--fog:#acc0c0;--brass:#e8c388;--jade:#88d4c2;--ink:#dce7e4;--ground:#0b1c21;--recess:#09181c;--pane:#11292f;--rim:#284048;--sub:#afc6c6;--pat:#95daca;--mut:#a1babd;--rule:#284249;--paper2:#0e242b;--amber:#eeca88;--hi:#a1e5d8;color:#eef1e8}
+html[data-theme=light] .jrow .jupper{color:#254441}
+html[data-theme=light] :is(.prefHead,#hubHead,.top.row){color:var(--snow)}
+html[data-theme=light] .chip.active,html[data-theme=light] .action{background:#17665a;color:#fff}
+html[data-theme=light] a{color:#13625c}

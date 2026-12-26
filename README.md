@@ -1,0 +1,63 @@
+# Dark Earth Companion
+
+An unofficial Windows guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
+
+**[Download the Windows app](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest/download/Dark-Earth-Companion.exe)** · [Release notes and checksum](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest)
+
+![The companion’s sun map with chapters and story connections](docs/brain-map.png)
+
+## First launch
+
+1. Download **Dark-Earth-Companion.exe** from the release. Run it on 64-bit Windows with the Microsoft Edge WebView2 Runtime installed.
+2. Select **Browse** or paste the path to your main game folder. Select the folder containing `datas`, `objets` and `persos`. Choose **Open companion**.
+3. Start with **Path explorer**. Use **Options** at the bottom of the sidebar to change the game folder, check what the app found, or switch between dark and light themes.
+
+**Use guide only** opens the guide without a game installation. You can connect a folder later. Game text, voice recordings, cutscenes, portraits, models and room images come from your own copy. The app reads these files locally. It does not modify the game, load its executable or write to saves.
+
+### Expected layout for both discs
+
+```text
+Dark Earth/
+  datas/
+    dialogue/us/NWDIAL01.TXT
+    portrait/
+    sbt/
+  objets/
+  persos/
+  dialog/
+  sc/
+  Disk 2/
+    datas/
+    dialog/
+    sc/
+```
+
+Keep the files from the second disc together under `Disk 2`. If a clip or room is missing, check both discs and save the folder again in **Options**. The app remembers the folder in `%LOCALAPPDATA%\Dark Earth Companion\settings.json`. Bookmarks and appearance preferences stay in its local WebView profile.
+
+## Reading a scene
+
+- Read each row from **What you do** to **What changes**. The matching line or film plays there. Open **More reactions** for repeat visits, different stances, items and other variations.
+- For example, speak to Dhorkan’s sentry calmly in uniform. Try dark stance first, then apologize. The sentry reacts differently if you keep pushing. Zed’s intervention belongs to a later escalation.
+- **How this connects** links to earlier and later scenes. The sun-shaped **Brain map** shows 97 guide entries and 198 connections. Several early entries share one screen.
+- **Dialogue** shows the guide context and readable script conditions where known. **References** exposes the individual calls. Some calls only identify a room, a shared response or part of a condition. A line in the files does not guarantee that it is reachable.
+- **Characters**, **Locations**, **Items** and **Cutscenes** show the game world. A complete matching installation provides 190 static 3D models, 407 background views and 31 films. The film player decodes the original CRH files directly.
+- Press **Ctrl+K** to search and **Ctrl+B** to fold the sidebar. Use **Alt+Left** and **Alt+Right** to revisit pages.
+
+The guide combines scene analysis, item and actor checks, observations from sample saves and walkthrough comparisons. See **Sources & limits** in the app. Reading order, related scenes and suggested routes are aids for exploring the branches. They cannot establish every earlier game state or predict an entire playthrough.
+
+## Build from source
+
+Use stable Rust for Windows x64 with the MSVC C++ build tools, Windows SDK and WebView2 Runtime. No game files are required to compile.
+
+```powershell
+cargo test --locked --release
+cargo build --locked --release
+```
+
+Run `target\release\dark-earth-companion.exe`. To include local media checks, set `DARK_EARTH_DIR` to your game folder before running the tests. The executable also has a hidden `--check` smoke test which uses a separate WebView profile and exits with code zero on success.
+
+The `src` folder contains the Rust host, search index and read-only media decoders. The `ui` folder contains the desktop interface. The `data` folder contains the guide, script references and action-to-reaction links. The repository and Windows download omit the original game media, dialogue transcripts and save files.
+
+## Credits
+
+Dark Earth was developed by Kalisto Entertainment. This independent fan project is unaffiliated with the original developers and publishers. Please use your own copy of the game.
