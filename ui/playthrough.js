@@ -2,6 +2,7 @@
 // changes a run. Looking at a scene, listening or simulating never counts.
 const playthrough=(()=>{
  const {records,effects,implies,canonical,lifeTests}=playRules;
+ const record=id=>records.get(id)||encounters.event(id);
  const key='sparta.playthrough.v1';
  const labels={locked:'Locked',changed:'Changed',open:'Possible',need:'Needs a check'};
  const rank={locked:4,need:3,open:2,changed:1};
@@ -28,14 +29,25 @@ const playthrough=(()=>{
    const prev=status.get(rule.id);
    if(!prev||rank[item.type]>rank[prev.type]||rank[item.type]===rank[prev.type]&&source.length>=prev.source.length)status.set(rule.id,item)
   }
-  return {facts,done,status}
+  const history=ids.map(encounters.event).filter(Boolean);
+  // Only derive an action if the observation establishes it. A generic check
+  // from an earlier version does not imply a number of swings or warnings.
+  for(const e of history){
+   const attack=['hit','miss','try'].includes(e.code);
+   const id=({bedroom:'2.4',danrys:'30.2'})[e.key];
+   if(id&&!facts.has(id)&&(attack||['saim','sthreat','sfirst','ssecond','sthird','sarmed','sbare'].includes(e.code)))facts.set(id,e.id)
+  }
+  for(const [id,change] of encounters.changes(history)){
+   if(!status.has(id)||status.get(id).type==='changed')status.set(id,change)
+  }
+  return {facts,done,status,history}
  }
  function init(){
   try{
    const stored=JSON.parse(localStorage.getItem(key));
    if(stored?.runs?.[stored.run]&&stored.runs.every(r=>Array.isArray(r.ids)&&Array.isArray(r.undo)&&Array.isArray(r.redo))){
     db=stored;
-    for(const r of db.runs)r.ids=uniq(r.ids.filter(id=>records.has(id)))
+    for(const r of db.runs)r.ids=uniq(r.ids.filter(id=>record(id)))
    }
   }catch{feedback='Could not read the previous log.'}
   state=evaluate(run().ids);
@@ -43,6 +55,12 @@ const playthrough=(()=>{
   dialog.className='desk';dialog.id='runJournal';dialog.setAttribute('aria-labelledby','runTitle');
   document.body.append(dialog);
   dialog.addEventListener('close',()=>{first=false});
+  document.addEventListener('click',e=>{
+   const button=e.target.closest('[data-enc-code]');
+   if(!db.active||!button||button.disabled)return;
+   const key=button.closest('[data-encounter]').dataset.encounter;
+   toggle(encounters.nextId(run().ids,key,button.dataset.encCode))
+  });
   document.addEventListener('change',e=>{
    const id=e.target.dataset.logId;
    if(id)toggle(id)
@@ -55,7 +73,7 @@ const playthrough=(()=>{
   refresh()
  }
  function toggle(id){
-  if(!db.active||!records.has(id))return;
+  if(!db.active||!record(id))return;
   const r=run(),done=state.done.has(id);
   if(!done&&(state.status.get(id)?.type==='locked'||state.facts.has(id)))return;
   r.undo.push([...r.ids]);r.undo=r.undo.slice(-100);r.redo=[];
@@ -63,13 +81,13 @@ const playthrough=(()=>{
   const next=evaluate(r.ids);
   const affected=new Set([...state.status.keys(),...next.status.keys()]);
   const count=[...affected].filter(k=>!next.done.has(k)&&!next.facts.has(k)&&state.status.get(k)?.reason!==next.status.get(k)?.reason).length;
-  feedback=(done?'Removed · ':'Recorded · ')+records.get(id).label+(count?'  ·  '+count+' '+(count===1?'change':'changes'):'');
+  feedback=(done?'Removed · ':'Recorded · ')+record(id).label+(count?'  ·  '+count+' '+(count===1?'change':'changes'):'');
   persist()
  }
  function step(redo=false){
   const r=run(),from=redo?r.redo:r.undo,to=redo?r.undo:r.redo;
   if(!from.length)return;
-  to.push(r.ids);r.ids=from.pop().filter(id=>records.has(id));
+  to.push(r.ids);r.ids=from.pop().filter(id=>record(id));
   feedback=redo?'Last change restored.':'Last change undone.';
   persist()
  }
@@ -105,6 +123,8 @@ const playthrough=(()=>{
  const title=n=>paths.name(n);
  function jumpTo(n,id){
   if(dialog.open)dialog.close();
+  const event=encounters.event(id);
+  if(event){encounters.open(event.key);return}
   go('explorer',n);
   if(id){
    const el=main.querySelector('[data-log-id="'+id+'"]')?.closest('.answer,.runCheck');
@@ -118,11 +138,12 @@ const playthrough=(()=>{
   return `<button type="button" class="runJump" onclick="playthrough.jumpTo(${n},'${id}')">${esc(s)} ↗</button>`
  }
  function control(id,compact=false){
-  const r=records.get(id);if(!r)return '';
+  const r=record(id);if(!r)return '';
   const done=state.done.has(id),derived=!done&&state.facts.has(id);
   const e=state.status.get(id),blocked=e?.type==='locked',disabled=!done&&(blocked||derived);
   const text=compact?(done?'Recorded':derived?'Confirmed':blocked?'Locked':r.kind==='story'?'Seen':'Mark done'):r.label;
-  const reason=derived?'From “'+records.get(state.facts.get(id)).label+'”.':e?.reason;
+  const auto=derived&&encounters.event(state.facts.get(id));
+  const reason=auto&&compact?'From the combat log':derived?'From “'+record(state.facts.get(id)).label+'”.':e?.reason;
   const mode=done||derived?'done':e?.type||'idle';
   const after=done&&blocked?'Closed now':!compact&&blocked?'Locked':!done&&!derived&&!blocked&&e?labels[e.type]:'';
   return `<div class="runCheck" data-mode="${mode}">
@@ -142,7 +163,7 @@ const playthrough=(()=>{
  function toolbar(){
   if(!db.active)return statusBanner();
   const affected=effectList();
-  const active=run().ids.at(-1),summary=feedback||(active?'Last · '+records.get(active).label:'Check actions as you play.');
+  const active=run().ids.at(-1),summary=feedback||(active?'Last · '+record(active).label:'Check actions as you play.');
   return `${statusBanner()}
     <button class="runInfo" type="button" onclick="playthrough.show('changes')">${affected.length?affected.length+' affected '+(affected.length===1?'choice':'choices')+' →':'View changes →'}</button>
     <button type="button" class="runUndo" onclick="playthrough.step()" ${run().undo.length?'':'disabled'}>↶ Undo</button>
@@ -154,7 +175,7 @@ const playthrough=(()=>{
   return `<div class="runFacts"><div><b>What actually happened?</b><small>Check only outcomes you saw.</small></div><div>${ids.map(id=>control(id)).join('')}</div></div>`
  }
  function scope(kind,id){
-  return `<div class="scopeLog" data-scope-kind="${kind}" data-scope-id="${+id}"></div>`
+  return `${encounters.links(kind,id)}<div class="scopeLog" data-scope-kind="${kind}" data-scope-id="${+id}"></div>`
  }
  function contextual(kind,raw,isOpen){
   if(!db.active)return statusBanner();
@@ -169,6 +190,7 @@ const playthrough=(()=>{
    <div class="runScroll">${list}</div></details>`:''}`
  }
  function paint(root=document){
+  encounters.paint(root,db.active,state);
   root.querySelectorAll('[data-run-line]').forEach(x=>x.textContent=lineText(x.dataset.runLine));
   root.querySelectorAll('[data-progress-bar]').forEach(x=>x.innerHTML=toolbar());
   root.querySelectorAll('[data-progress-facts]').forEach(x=>x.innerHTML=facts(+x.dataset.progressFacts));
@@ -207,14 +229,14 @@ const playthrough=(()=>{
   const heading=`<header class="journalHead"><h2 id="runTitle">My playthrough</h2><button aria-label="Close playthrough" onclick="this.closest('dialog').close()">×</button></header>`;
   if(first){
    dialog.innerHTML=heading+`<div class="runIntro">
-    <p>Mark what you did in Path explorer, Locations or Characters. All three views share one log.</p>
+    <p>Mark what you did in Path explorer, Locations or Characters. All three views share one log. Expand Warnings &amp; combat to count individual swings and confirm reactions.</p>
     <p>Locked choices stay readable. Possible means you met a known requirement. An unmarked option may still have conditions the guide can’t verify.</p>
     <p>The log stays on this computer. Loading a game save won’t rewind it. Use Undo or copy your run before trying another route.</p>
     <button type="button" class="runLaunch" onclick="playthrough.enable(true)">${run().ids.length?'Resume tracking':'Start tracking'} →</button></div>`;return
   }
   const r=run(),changes=effectList();
   const history=[...r.ids].reverse().map(id=>{
-   const a=records.get(id);
+   const a=record(id);
    return `<section>${a.scene?jumpButton(a.scene,title(a.scene),a.id):'<small>'+esc(a.kind==='visit'?'Location':'Character')+'</small>'}${control(id)}</section>`
   }).join('');
   const groups=new Map();
@@ -229,7 +251,7 @@ const playthrough=(()=>{
     const d=records.get(id);
     return `<li>${jumpButton(d.scene,title(d.scene),id)}<span>${esc(d.label)}</span></li>`
    }).join('');
-   const why=source.map(k=>esc(records.get(k).label)).join(' + ');
+   const why=source.map(k=>esc(record(k).label)).join(' + ');
    return `<section data-mode="${type}"><span class="runState">${labels[type]} · ${group.length}</span><b>${why}</b><p>${esc(reason)}</p><ul class="runLinks">${links}</ul></section>`
   }).join('');
   dialog.innerHTML=heading+`<div class="runTools"><select aria-label="Active playthrough" onchange="playthrough.choose(this.value)">${db.runs.map((r,j)=>'<option value="'+j+'" '+(j===db.run?'selected':'')+'>Run '+(j+1)+' · '+r.ids.length+(r.ids.length===1?' check':' checks')+'</option>').join('')}</select><button onclick="playthrough.create(true)" title="Keep this run and continue in a copy">Copy run</button><button onclick="playthrough.create(false)">New run</button></div>
@@ -241,6 +263,7 @@ const playthrough=(()=>{
  }
  function check(){
   const nodes=[...records.values()].filter(r=>r.kind==='action'||r.kind==='story');
+  encounters.check(evaluate);
   if(nodes.length!==250||!lifeTests.size)throw Error('playthrough coverage');
   const facts=new Set([...records.keys(),...Object.values(implies).flat()]);
   for(const [id] of Object.entries(implies))if(!records.has(id))throw Error('unknown action '+id);

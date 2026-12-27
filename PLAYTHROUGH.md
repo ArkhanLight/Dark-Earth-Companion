@@ -2,10 +2,21 @@
 
 Choose the game folder on first launch or use guide only. Your log is local and manual. The companion does not attach to the game.
 
+## Example from the bedroom
+
+Open **Leaving the bedroom → Warnings & combat · Kalhi in the bedroom**. You can read the entire sequence without switching on tracking.
+
+1. Choose **Track my choices → Start tracking**. If you aim a weapon at Kalhi and hear her warning, record **Draw** and use **Saw this** next to **Target her with a weapon**. The attempt total stays at zero.
+2. Use **+ Hit**, **+ Miss** or **+ Unsure** once per swing. The guide shows what to look for if the attack registered. A miss can still provoke a reaction. Choose **Saw this** beside the matching response. This confirms a reaction without adding a swing.
+3. After the first registered attack, Kalhi can protest repeatedly if you are unarmed and she is standing. A further attack with a qualifying weapon can lead to her cry for help. Phedoria’s intervention can then play through to Arkhan’s death without another swing.
+4. **Sheathe**, **Leave** and **Return** record your actions. The script can remember a warning after you back off. Use the actual reply to identify the branch. If you load a save, undo the later events or switch runs.
+
+Older checkmarks carry over without adding hits. A log entry can be removed from **My playthrough**. Looking at a response or playing its audio never records it.
+
 ## Try it at the forge
 
 1. Select **Track my choices** and **Start tracking**. Open **Danrys at work** in the Lower City.
-2. Check the threat. Weapon repairs remain available to record. A threat alone does not establish a death.
+2. Open **Warnings & combat**. Drawing and sheathing before combat can calm Danrys. On the ordinary attack route he warns twice and fights on the third attack. If he asks whether you have calmed down on your return, choose **Saw this** there. The guide now warns you that a further attack can restart combat. Repairs remain available to record.
 3. Check **Danrys died** only if you saw that happen. The same check appears when you open Danrys under **Characters**.
 4. Open **What changed** and follow **Weapon repairs**. Danrys cannot repair weapons now. Trying the grinder yourself remains a separate action. The script and audio remain available for comparison.
 5. Choose **Undo**. The restrictions from that check disappear. Actions completed before a later lock remain in the log.
@@ -25,5 +36,7 @@ Choose the game folder on first launch or use guide only. Your log is local and 
 The guide records observations. It does not infer a death from an attack, an item from a possible drop, or a failed encounter from checking a different chapter. Some paths only have reading notes. The rules are interpretations of the guide and the indexed script calls, and cannot predict every in-game state.
 
 The app stores run history in WebView local storage under `sparta.playthrough.v1`. No account is involved. `ui/play-rules.js` assigns stable keys to observations and describes effects on individual actions. `ui/playthrough.js` evaluates the recorded observations, displays the results and handles manual edits. Keep those keys stable or migrate older histories when editing the guide.
+
+The 37 encounters in `data/encounters.json` describe 122 responses using 154 distinct cue IDs. `ui/encounters.js` distinguishes actions from observed reactions and carries specific consequences into later scenes. A counter is local unless the guide identifies a shared one. See [How the combat notes were checked](docs/encounters.md).
 
 A future game integration could supply observations separately from manual entries. It would need to distinguish confirmed facts from unknowns, recognize save changes and keep manual corrections recoverable. The app has no live integration.

@@ -1,0 +1,1580 @@
+{
+  "bedroom": {
+    "slot": "2.4",
+    "actor": 12,
+    "rooms": [
+      1
+    ],
+    "name": "Kalhi in the bedroom",
+    "note": "A warning can mean two things. The danger starts with a repeat attack while armed.",
+    "group": "bedroom",
+    "steps": [
+      {
+        "code": "aim",
+        "title": "Target her with a weapon",
+        "body": "Kalhi tells you to calm down. This warning alone does not advance the attack count.",
+        "cues": [
+          "L01D41"
+        ]
+      },
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "The same warning now counts. A swing can register before you see any damage.",
+        "cues": [
+          "L01D41"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "bare",
+        "title": "Attack again without a weapon",
+        "body": "If she is standing, Kalhi says you’re scaring her. The line can repeat without clearing the first warning.",
+        "cues": [
+          "L01D42"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "armed",
+        "title": "Attack again with a weapon",
+        "body": "Kalhi pleads, Arkhan threatens her and she calls for help. Stop before the cry. Leaving or sheathing is not a confirmed reset.",
+        "cues": [
+          "L01D43A",
+          "L01D98",
+          "L01D43B"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "end",
+        "title": "Phedoria shoots Arkhan",
+        "body": "Phedoria intervenes. Arkhan answers and Phedoria shoots. Kalhi reacts to his death. The script needs no further swing after the cry.",
+        "cues": [
+          "L01D45A",
+          "L01D99",
+          "L01D45B",
+          "L01D44"
+        ],
+        "stage": "end"
+      }
+    ],
+    "also": [
+      26
+    ]
+  },
+  "zedhall": {
+    "slot": "2",
+    "actor": 84,
+    "rooms": [
+      2
+    ],
+    "name": "Zed in the corridor",
+    "note": "A second attack here can end the game. Zed’s count in the square is separate.",
+    "group": "zedhall",
+    "steps": [
+      {
+        "code": "aim",
+        "title": "Target Zed with a weapon",
+        "body": "He can object before you attack. This is separate from the first counted attack.",
+        "cues": [
+          "L02D81"
+        ]
+      },
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "Zed challenges Arkhan. Stop here to avoid the next response.",
+        "cues": [
+          "L02D82"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Zed’s reply starts a timed shooting sequence. You don’t have to strike a third time.",
+        "cues": [
+          "L02D83"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "end",
+        "title": "Arkhan dies",
+        "body": "Confirm only if the shooting ended your game.",
+        "cues": [],
+        "stage": "end"
+      }
+    ]
+  },
+  "muldar": {
+    "slot": "4.2",
+    "actor": 57,
+    "rooms": [
+      2
+    ],
+    "name": "Muldar at the office door",
+    "note": "A verbal threat gives you a chance to apologize. An attack can start combat immediately.",
+    "group": "muldar",
+    "steps": [
+      {
+        "code": "threat",
+        "title": "Demand entry in dark stance",
+        "body": "Muldar pushes back. Pressing him again draws a further challenge.",
+        "cues": [
+          "L02D16",
+          "L02D20A"
+        ]
+      },
+      {
+        "code": "calm",
+        "title": "Switch to calm and speak",
+        "body": "Arkhan can apologize during the argument. This is a way out before combat starts.",
+        "cues": [
+          "L02D09"
+        ]
+      },
+      {
+        "code": "aim",
+        "title": "Target him with a weapon",
+        "body": "In uniform you can provoke a challenge even before a swing.",
+        "cues": [
+          "L02D41"
+        ]
+      },
+      {
+        "code": "fight",
+        "title": "Attack the sentry",
+        "body": "An attack aimed at Muldar can put him into combat directly. No warning quota is established.",
+        "cues": [],
+        "stage": "fight"
+      }
+    ]
+  },
+  "dhorkan": {
+    "slot": "5.2",
+    "actor": 11,
+    "rooms": [
+      6
+    ],
+    "name": "Dhorkan in his office",
+    "note": "Staying too long is its own provocation. A fight can change your next visit.",
+    "group": "dhorkan",
+    "steps": [
+      {
+        "code": "wait",
+        "title": "Stay after your orders",
+        "body": "In uniform, linger after the dismissal. Two roughly eight-second waits advance the replies. Dhorkan draws, then challenges you after about ten more seconds. No blow is required.",
+        "cues": [
+          "L06D06A",
+          "L06D06B",
+          "L06D06C",
+          "L06D06D",
+          "L06D06E",
+          "L06D06F"
+        ]
+      },
+      {
+        "code": "fight",
+        "title": "Attack him",
+        "body": "He can call the guards and start fighting. The office remembers the incident.",
+        "cues": [
+          "L06D32"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "back",
+        "title": "Leave and come back",
+        "body": "Before the later evidence exchange, he can confront you about the attack. This return exchange consumes the reminder.",
+        "cues": [
+          "L06D03A",
+          "L06D03B"
+        ]
+      }
+    ]
+  },
+  "training": {
+    "slot": "6.1",
+    "actor": 26,
+    "rooms": [
+      7
+    ],
+    "name": "Training with Phedoria",
+    "note": "An attack during practice has a different result from one in Lory’s room.",
+    "group": "training",
+    "steps": [
+      {
+        "code": "weapon",
+        "title": "Ask to train",
+        "body": "Without a suitable weapon, you can be turned away. Return armed to hear the other reply.",
+        "cues": [
+          "L07D23",
+          "L07D24"
+        ]
+      },
+      {
+        "code": "fight",
+        "title": "Attack during practice",
+        "body": "A directed attack can start the sparring bout.",
+        "cues": [
+          "L07D30"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "early",
+        "title": "Leave early",
+        "body": "Breaking off practice has a separate response.",
+        "cues": [
+          "L07D32"
+        ]
+      }
+    ]
+  },
+  "jedar": {
+    "slot": "9.3",
+    "actor": 41,
+    "rooms": [
+      20
+    ],
+    "name": "Jedar at the temple",
+    "note": "A weapon warning can sound like the first attack.",
+    "group": "jedar",
+    "steps": [
+      {
+        "code": "aim",
+        "title": "Threaten with a weapon",
+        "body": "The same warning can play without a counted attack.",
+        "cues": [
+          "L20D28"
+        ]
+      },
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "A registered attack advances the warning.",
+        "cues": [
+          "L20D28"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Jedar responds again. Zed can intervene and the equipped weapon matters.",
+        "cues": [
+          "L20D29"
+        ],
+        "stage": "2"
+      }
+    ]
+  },
+  "sunseer": {
+    "slot": "9.4",
+    "actor": 18,
+    "rooms": [
+      21
+    ],
+    "name": "The Sunseer",
+    "note": "In uniform you can hear a warning before a fight. Infection changes that.",
+    "group": "sunseer",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack in uniform",
+        "body": "The Sunseer cries out. The script remembers his first reaction.",
+        "cues": [
+          "L21D21"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Attack again or attack while infected",
+        "body": "The next registered attack can put the Sunseer into combat. After infection he can fight on the first attack.",
+        "cues": [],
+        "stage": "fight"
+      }
+    ]
+  },
+  "thanandar": {
+    "slot": "10.2",
+    "actor": 24,
+    "rooms": [
+      24
+    ],
+    "name": "Thanandar at the hospital",
+    "note": "A second attack can turn a warning into a fight.",
+    "group": "thanandar",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "Thanandar warns Arkhan.",
+        "cues": [
+          "L24D20"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Thanandar can start combat. The guard can also get involved. Confirm a death separately.",
+        "cues": [
+          "L24D70"
+        ],
+        "stage": "fight"
+      }
+    ]
+  },
+  "libraryguard": {
+    "slot": "10",
+    "actor": 71,
+    "rooms": [
+      24
+    ],
+    "name": "Disguised Konkalite near Thanandar",
+    "note": "The disguised guard has a separate count from Thanandar.",
+    "group": "libraryguard",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "Thanandar breaks up the confrontation.",
+        "cues": [
+          "L24D21"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Thanandar orders retaliation.",
+        "cues": [
+          "L24D22"
+        ],
+        "stage": "fight"
+      }
+    ]
+  },
+  "rylsadhar": {
+    "slot": "12.2",
+    "actor": 20,
+    "rooms": [
+      25
+    ],
+    "name": "Rylsadhar",
+    "note": "Your form changes the response. The hospital alarm matters later.",
+    "group": "rylsadhar",
+    "steps": [
+      {
+        "code": "aim",
+        "title": "Target him with a weapon",
+        "body": "He can object before an attack. His words change once you are infected.",
+        "cues": [
+          "L25D04A",
+          "L25D27"
+        ]
+      },
+      {
+        "code": "uniform",
+        "title": "Attack in uniform",
+        "body": "There is a separate early response while Arkhan is still in uniform.",
+        "cues": [
+          "L25D55"
+        ]
+      },
+      {
+        "code": "alert",
+        "title": "Attack after infection",
+        "body": "In the hospital sequence, this attack can raise the alarm.",
+        "cues": [
+          "L25D26"
+        ]
+      },
+      {
+        "code": "danger",
+        "title": "If Rylsadhar dies",
+        "body": "Phedoria’s intervention can be lethal. A warning alone does not establish a death.",
+        "cues": [
+          "L23D46A",
+          "L23D46B"
+        ],
+        "stage": "fight"
+      }
+    ]
+  },
+  "kabak": {
+    "slot": "16.1",
+    "actor": 87,
+    "rooms": [
+      1
+    ],
+    "name": "Kabak in the quarters",
+    "note": "Putting a weapon away can defuse a threat before a fight.",
+    "group": "kabak",
+    "steps": [
+      {
+        "code": "draw",
+        "title": "Draw without striking",
+        "body": "His answer depends on whether Arkhan is still in uniform or infected.",
+        "cues": [
+          "L01D81",
+          "L01D82"
+        ]
+      },
+      {
+        "code": "stow",
+        "title": "Put it away before fighting",
+        "body": "Kabak acknowledges it. This does not establish that earlier attacks are forgotten.",
+        "cues": [
+          "L01D80"
+        ]
+      },
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "He warns Arkhan. His wording depends on your form.",
+        "cues": [
+          "L01D137",
+          "L01D138A"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "The warning gives way to combat.",
+        "cues": [
+          "L01D86"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "back",
+        "title": "Flee and return",
+        "body": "Kabak can react to your return. Leaving does not guarantee peace.",
+        "cues": [
+          "L01D87"
+        ]
+      }
+    ]
+  },
+  "ian": {
+    "slot": "17.3",
+    "actor": 59,
+    "rooms": [
+      2
+    ],
+    "name": "Ian on the later watch",
+    "note": "Even drawing a weapon can start a fight.",
+    "group": "ian",
+    "steps": [
+      {
+        "code": "fight",
+        "title": "Threaten or attack",
+        "body": "Either action can put Ian into combat.",
+        "cues": [
+          "L02D97"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "stow",
+        "title": "Put it away and speak",
+        "body": "Arkhan calls out to Ian or growls, depending on his infection. Speaking while unarmed is possible during combat. It does not show that Ian has calmed down.",
+        "cues": [
+          "L02D95",
+          "L02D96"
+        ]
+      }
+    ]
+  },
+  "companion": {
+    "slot": "21",
+    "actor": 13,
+    "rooms": [
+      2,
+      3,
+      4,
+      8,
+      10,
+      25,
+      33
+    ],
+    "name": "Kalhi after her rescue",
+    "note": "These warnings carry across rooms and into the disguise sequence. The bedroom is separate.",
+    "group": "escort",
+    "steps": [
+      {
+        "code": "aim",
+        "title": "Target her with a weapon",
+        "body": "You can hear her first protest without a counted attack. Only confirm the attack response below if you also swung.",
+        "cues": [
+          "L04D41"
+        ]
+      },
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "Kalhi objects. Her warning follows you to the next room.",
+        "cues": [
+          "L04D41",
+          "L08D339",
+          "L10D106"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "She warns you again. Back off here.",
+        "cues": [
+          "L04D42",
+          "L08D340",
+          "L10D107"
+        ],
+        "stage": "2"
+      },
+      {
+        "code": "third",
+        "title": "Third attack",
+        "body": "Kalhi turns hostile. A different attack animation in the passage can bypass the warnings.",
+        "cues": [
+          "L04D43",
+          "L08D341"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "square",
+        "title": "Fight begins in the square",
+        "body": "Her third ordinary response here can also make Danrys hostile. The square checks the escort count whether or not Kalhi is disguised.",
+        "cues": [
+          "L10D108"
+        ],
+        "stage": "fight"
+      }
+    ]
+  },
+  "disguise": {
+    "slot": "24.1",
+    "actor": 33,
+    "rooms": [
+      2,
+      3,
+      4,
+      8,
+      10,
+      33
+    ],
+    "name": "Kalhi in disguise",
+    "note": "The disguise does not clear warnings from the escort. Where you turn on her matters.",
+    "group": "escort",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "The corridor or hall, passage and square use different versions of the first warning.",
+        "cues": [
+          "L08D339",
+          "L03D526",
+          "L10D106"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Her next response depends on the room. A warning elsewhere counts here.",
+        "cues": [
+          "L08D340",
+          "L03D527",
+          "L10D107"
+        ],
+        "stage": "2"
+      },
+      {
+        "code": "third",
+        "title": "Third attack",
+        "body": "In the corridor, hall or passage she can fight back. In the square use the separate response below.",
+        "cues": [
+          "L08D341",
+          "L03D528"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "square",
+        "title": "Fight begins in the square",
+        "body": "This is the square version of the last response. It can affect your next visit to Danrys.",
+        "cues": [
+          "L10D108"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "guard",
+        "title": "A Guardian intervenes in the hall",
+        "body": "A living Guardian can come to Kalhi’s aid. His response changes with her disguise.",
+        "cues": [
+          "L08D327",
+          "L08D326"
+        ]
+      }
+    ],
+    "also": [
+      50
+    ]
+  },
+  "bogdaran": {
+    "slot": "26",
+    "actor": 8,
+    "rooms": [
+      5
+    ],
+    "name": "Bogdaran",
+    "note": "The ordinary warnings in uniform and the later infected encounter work differently.",
+    "group": "bogdaran",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack in uniform",
+        "body": "Bogdaran warns Arkhan.",
+        "cues": [
+          "L05D150A"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack in uniform",
+        "body": "He fights back. A different attack animation can skip the warning.",
+        "cues": [
+          "L05D150B"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "infected",
+        "title": "Confront him after infection",
+        "body": "He can cooperate under pressure before a separate set of warnings applies. Do not use the uniform count here.",
+        "cues": [
+          "L05D151",
+          "L05D154",
+          "L05D160A"
+        ]
+      }
+    ]
+  },
+  "teskhan": {
+    "slot": "27",
+    "actor": 43,
+    "rooms": [
+      8
+    ],
+    "name": "Teskhan in the palace hall",
+    "note": "After introductions you can draw, then make peace without striking.",
+    "group": "teskhan",
+    "steps": [
+      {
+        "code": "draw",
+        "title": "Draw after greeting him",
+        "body": "In uniform, a weapon can prompt a call for a truce.",
+        "cues": [
+          "L08D152"
+        ]
+      },
+      {
+        "code": "stow",
+        "title": "Sheathe before combat",
+        "body": "Teskhan answers and clears his drawn-weapon warning. This is a confirmed way to back down.",
+        "cues": [
+          "L08D235"
+        ]
+      },
+      {
+        "code": "fight",
+        "title": "Attack him",
+        "body": "His reply changes after infection. Garn can join the fight.",
+        "cues": [
+          "L08D01",
+          "L08D232"
+        ],
+        "stage": "fight"
+      }
+    ]
+  },
+  "garn": {
+    "slot": "27",
+    "actor": 44,
+    "rooms": [
+      8
+    ],
+    "name": "Garn in the palace hall",
+    "note": "His weapon warning can clear silently.",
+    "group": "garn",
+    "steps": [
+      {
+        "code": "draw",
+        "title": "Draw a weapon",
+        "body": "Garn reacts to the threat.",
+        "cues": [
+          "L08D151"
+        ]
+      },
+      {
+        "code": "stow",
+        "title": "Sheathe before combat",
+        "body": "The script clears this weapon warning. A spoken acceptance is not required.",
+        "cues": []
+      },
+      {
+        "code": "fight",
+        "title": "Attack him",
+        "body": "The response differs before and after infection. Teskhan can intervene.",
+        "cues": [
+          "L08D69",
+          "L08D231"
+        ],
+        "stage": "fight"
+      }
+    ]
+  },
+  "guardian": {
+    "slot": "27",
+    "actor": 46,
+    "rooms": [
+      8
+    ],
+    "name": "Guardian 6 in the hall",
+    "note": "He has separate responses to drawing and putting away a weapon.",
+    "group": "guardian",
+    "steps": [
+      {
+        "code": "draw",
+        "title": "Draw a weapon",
+        "body": "He objects to the weapon.",
+        "cues": [
+          "L08D115"
+        ]
+      },
+      {
+        "code": "stow",
+        "title": "Put it away",
+        "body": "He acknowledges you backing down before combat.",
+        "cues": [
+          "L08D272"
+        ]
+      },
+      {
+        "code": "fight",
+        "title": "Attack him",
+        "body": "A direct attack has a separate response.",
+        "cues": [
+          "L08D140"
+        ]
+      }
+    ]
+  },
+  "zedsquare": {
+    "slot": "27",
+    "actor": 84,
+    "rooms": [
+      10,
+      33
+    ],
+    "name": "Zed in the square",
+    "note": "This warning is independent of the corridor encounter.",
+    "group": "zedsquare",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "Zed warns Arkhan in the square.",
+        "cues": [
+          "L10D27"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Zed can retaliate. The sequence can kill Arkhan.",
+        "cues": [
+          "L10D01B",
+          "L10D30"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "end",
+        "title": "Arkhan dies",
+        "body": "Record this only if the confrontation ended the game.",
+        "cues": [],
+        "stage": "end"
+      },
+      {
+        "code": "guards",
+        "title": "If both guards died",
+        "body": "Killing Teskhan and Garn changes an interception separately from the attack count.",
+        "cues": [
+          "L02D666B",
+          "L02D669"
+        ]
+      }
+    ]
+  },
+  "danrys": {
+    "slot": "30.2",
+    "actor": 9,
+    "rooms": [
+      15
+    ],
+    "name": "Danrys at the forge",
+    "note": "He can accept a sheathed weapon before a fight. Leaving after a fight is different.",
+    "group": "danrys",
+    "steps": [
+      {
+        "code": "draw",
+        "title": "Draw a weapon",
+        "body": "Danrys objects. Targeting him can also trigger the same warning as the first attack without advancing his count.",
+        "cues": [
+          "L15D04",
+          "L15D76A"
+        ]
+      },
+      {
+        "code": "stow",
+        "title": "Sheathe before combat",
+        "body": "He responds to the weapon being put away. This clears the weapon warning. It does not erase the attack count.",
+        "cues": [
+          "L15D05"
+        ]
+      },
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "The first ordinary attack counts even if you already heard his warning while targeting him.",
+        "cues": [
+          "L15D76A"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Another warning. Stop before the next attack to avoid the ordinary fight trigger.",
+        "cues": [
+          "L15D76B"
+        ],
+        "stage": "2"
+      },
+      {
+        "code": "third",
+        "title": "Third attack",
+        "body": "Danrys fights. Kalhi may intervene if present. A different attack animation can skip the warnings.",
+        "cues": [
+          "L15D76C",
+          "L15D456"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "talk",
+        "title": "Sheathe during the fight and speak",
+        "body": "Try to talk after putting the weapon away. Arkhan’s words change with his infection. He can speak during combat, so this alone does not mean Danrys has calmed down.",
+        "cues": [
+          "L15D95",
+          "L15D96"
+        ]
+      },
+      {
+        "code": "back",
+        "title": "He warns you on your return",
+        "body": "If he greets you and asks whether you’ve calmed down, both his and Kalhi’s escort warnings are set to two. One more registered attack can restart combat.",
+        "cues": [
+          "L15D02B"
+        ],
+        "stage": "2"
+      },
+      {
+        "code": "hostile",
+        "title": "He attacks on your return",
+        "body": "If Kalhi died in the fight at the forge, the game records it. When Danrys is alive, he can attack immediately on your return.",
+        "cues": [
+          "L15D76C"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "death",
+        "title": "If Danrys dies",
+        "body": "If Kalhi joined the fight and Danrys was killed, she can fight you again on your return. Arkhan’s comments also change with stance. Confirm Danrys’s death below only if you saw it.",
+        "cues": [
+          "L15D428",
+          "L15D429"
+        ]
+      }
+    ],
+    "also": [
+      13
+    ]
+  },
+  "sadak": {
+    "slot": "39.2",
+    "actor": 6,
+    "rooms": [
+      18
+    ],
+    "name": "Sadak at the Wreck",
+    "note": "Sheathing early and being thrown out are different branches.",
+    "group": "sadak",
+    "steps": [
+      {
+        "code": "draw",
+        "title": "Draw a weapon",
+        "body": "Sadak objects.",
+        "cues": [
+          "L18D10"
+        ]
+      },
+      {
+        "code": "stow",
+        "title": "Put it away before fighting",
+        "body": "He acknowledges you backing down.",
+        "cues": [
+          "L18D11"
+        ]
+      },
+      {
+        "code": "incident",
+        "title": "Cause trouble",
+        "body": "A serious incident is remembered. There is no established safe number of attacks.",
+        "cues": [
+          "L18D118"
+        ]
+      },
+      {
+        "code": "barred",
+        "title": "Keep causing trouble",
+        "body": "Sadak can order the door blocked. If refused entry, confirm it below to change the guide.",
+        "cues": [
+          "L18D117",
+          "L18D06"
+        ]
+      }
+    ]
+  },
+  "jianu": {
+    "slot": "39",
+    "actor": 62,
+    "rooms": [
+      18
+    ],
+    "name": "Jianu at the Wreck",
+    "note": "Jianu reacts independently to the weapon.",
+    "group": "jianu",
+    "steps": [
+      {
+        "code": "draw",
+        "title": "Draw a weapon",
+        "body": "Jianu issues a warning.",
+        "cues": [
+          "L18D134"
+        ]
+      },
+      {
+        "code": "stow",
+        "title": "Sheathe before combat",
+        "body": "Listen for the separate acknowledgment.",
+        "cues": [
+          "L18D135"
+        ]
+      }
+    ]
+  },
+  "captive": {
+    "slot": "52.3",
+    "actor": 66,
+    "rooms": [
+      32
+    ],
+    "name": "Sadak’s captive",
+    "note": "The repeat response can play more than once.",
+    "group": "captive",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "The prisoner protests.",
+        "cues": [
+          "L32D512"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Further attacks",
+        "body": "The script keeps the first warning flag set. This response can repeat. There is no established third-hit death here.",
+        "cues": [
+          "L32D513"
+        ],
+        "stage": "1"
+      }
+    ]
+  },
+  "forge": {
+    "slot": "55.1",
+    "actor": 13,
+    "rooms": [
+      15
+    ],
+    "name": "Kalhi at the forge",
+    "note": "Warnings carry over from the escort. Danrys can join the fight.",
+    "group": "escort",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "Without earlier escort warnings, her first protest can play. Targeting her with a weapon can produce the same line.",
+        "cues": [
+          "L04D41"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "She warns him again.",
+        "cues": [
+          "L04D42"
+        ],
+        "stage": "2"
+      },
+      {
+        "code": "third",
+        "title": "Third attack",
+        "body": "Kalhi can turn hostile and bring Danrys into the fight.",
+        "cues": [
+          "L04D43",
+          "L15D76C"
+        ],
+        "stage": "fight"
+      }
+    ],
+    "also": [
+      9
+    ]
+  },
+  "landing": {
+    "slot": "57.3",
+    "actor": 13,
+    "rooms": [
+      48
+    ],
+    "name": "Kalhi on the landing",
+    "note": "The Scavenger’s response depends on whom you attack.",
+    "group": "landing",
+    "steps": [
+      {
+        "code": "fight",
+        "title": "Turn on Kalhi",
+        "body": "The Scavenger responds to Arkhan attacking her.",
+        "cues": [
+          "L48D102",
+          "L48D105"
+        ]
+      },
+      {
+        "code": "team",
+        "title": "Fight alongside her",
+        "body": "The encounter has a separate response for cooperation.",
+        "cues": [
+          "L48D57"
+        ]
+      }
+    ]
+  },
+  "lory": {
+    "slot": "59.1",
+    "actor": 15,
+    "rooms": [
+      29
+    ],
+    "name": "Lory with Phedoria",
+    "note": "Targeting Lory can provoke Phedoria before a death.",
+    "group": "lory",
+    "steps": [
+      {
+        "code": "fight",
+        "title": "Threaten or attack Lory",
+        "body": "A weapon threat aimed at Lory can start the shooting immediately. A repeat dark conversation has a separate trigger, covered under Lory after the Well.",
+        "cues": [
+          "L29D47"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "death",
+        "title": "If Lory dies first",
+        "body": "Phedoria has a separate retaliation. Record Lory’s death separately.",
+        "cues": [
+          "L29D201"
+        ]
+      }
+    ]
+  },
+  "phedoria": {
+    "slot": "59.2",
+    "actor": 26,
+    "rooms": [
+      29
+    ],
+    "name": "Phedoria in Lory’s room",
+    "note": "Aiming and attacking have separate warning counts even though the lines sound the same.",
+    "group": "phedoria",
+    "steps": [
+      {
+        "code": "draw",
+        "title": "Draw a firearm",
+        "body": "Phedoria reacts to the gun.",
+        "cues": [
+          "L29D203"
+        ]
+      },
+      {
+        "code": "stow",
+        "title": "Put it away before combat",
+        "body": "She acknowledges it. This clears the firearm warning only.",
+        "cues": [
+          "L29D204"
+        ]
+      },
+      {
+        "code": "aim",
+        "title": "First targeted threat",
+        "body": "This warning is counted separately from a swing.",
+        "cues": [
+          "L29D52"
+        ],
+        "stage": "aim"
+      },
+      {
+        "code": "reaim",
+        "title": "Repeat the targeted threat",
+        "body": "The second threat can start a fatal timed response.",
+        "cues": [
+          "L29D53"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "An ordinary attack in the room has its own count. A warning from aiming does not spend the first attack warning.",
+        "cues": [
+          "L29D52"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Repeating the attack can trigger a fatal response without another swing.",
+        "cues": [
+          "L29D53"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "death",
+        "title": "If Phedoria dies first",
+        "body": "Lory retaliates. Record Phedoria’s death separately.",
+        "cues": [
+          "L29D202"
+        ]
+      },
+      {
+        "code": "end",
+        "title": "Arkhan dies",
+        "body": "Confirm only after the lethal response plays out.",
+        "cues": [],
+        "stage": "end"
+      }
+    ]
+  },
+  "builders": {
+    "slot": "60.3",
+    "actor": 32,
+    "rooms": [
+      11,
+      47
+    ],
+    "name": "Builders’ guard",
+    "note": "Your form and distance can mean a fight starts without a hit.",
+    "group": "builders",
+    "steps": [
+      {
+        "code": "approach",
+        "title": "Approach in advanced form",
+        "body": "The guard is already hostile. Getting too close can be enough.",
+        "cues": [
+          "L11D01"
+        ]
+      },
+      {
+        "code": "fight",
+        "title": "Attack him",
+        "body": "A directed attack can also trigger the hostile response directly.",
+        "cues": [
+          "L11D02"
+        ],
+        "stage": "fight"
+      }
+    ]
+  },
+  "bandor": {
+    "slot": "61",
+    "actor": 7,
+    "rooms": [
+      12,
+      50
+    ],
+    "name": "Bandor",
+    "note": "Two lines can be a single warning.",
+    "group": "bandor",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "Both parts of Bandor’s warning belong to one response.",
+        "cues": [
+          "L12D105A",
+          "L12D105B"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Khorad can intervene. Another attack animation can skip the ordinary warning.",
+        "cues": [
+          "L12D107"
+        ],
+        "stage": "fight"
+      }
+    ],
+    "also": [
+      83
+    ]
+  },
+  "delia": {
+    "slot": "68.3",
+    "actor": 10,
+    "rooms": [
+      16,
+      19,
+      14,
+      10,
+      2,
+      3,
+      45,
+      5
+    ],
+    "name": "Delia during the escort",
+    "note": "Her warning follows her across locations.",
+    "group": "delia",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "Those first replies vary between the cabaret, square, stairs and passage. The second dark threat at the cabaret can already have set this warning.",
+        "cues": [
+          "L16D403",
+          "L10D95",
+          "L45D04",
+          "L03D09"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Attack again in the square",
+        "body": "This can end the escort. Some attacks bypass the first warning. Losing her as an escort alone does not confirm her death.",
+        "cues": [],
+        "stage": "lost"
+      }
+    ]
+  },
+  "lodar": {
+    "slot": "70.2",
+    "actor": 86,
+    "rooms": [
+      36
+    ],
+    "name": "Lodar on the ramparts",
+    "note": "A second attack changes the story Arkhan can tell Sadak.",
+    "group": "lodar",
+    "steps": [
+      {
+        "code": "first",
+        "title": "First attack",
+        "body": "Lodar warns Arkhan. Turning on him is still a separate step.",
+        "cues": [
+          "L36D85"
+        ],
+        "stage": "1"
+      },
+      {
+        "code": "second",
+        "title": "Second attack",
+        "body": "Lodar turns on Arkhan. The game remembers that you fought him.",
+        "cues": [
+          "L36D86"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "wound",
+        "title": "Later at the Wreck after turning on him",
+        "body": "Arkhan can give the stomach-wound account. Picking up Lodar’s counter is a separate action.",
+        "cues": [
+          "L18D284",
+          "L18D285"
+        ]
+      },
+      {
+        "code": "other",
+        "title": "If you did not turn him against you",
+        "body": "Arkhan can blame the Konkalite instead.",
+        "cues": [
+          "L18D286",
+          "L18D287"
+        ]
+      }
+    ]
+  },
+  "leona": {
+    "slot": "74.3",
+    "actor": 14,
+    "rooms": [
+      39
+    ],
+    "name": "Leona at the mine",
+    "note": "Leaving can carry her anger into your next visit.",
+    "group": "leona",
+    "steps": [
+      {
+        "code": "aim",
+        "title": "Target her with a weapon",
+        "body": "Leona can try to calm Arkhan before he attacks.",
+        "cues": [
+          "L39D04"
+        ]
+      },
+      {
+        "code": "fight",
+        "title": "Attack her",
+        "body": "Leona reacts and the scene remembers the incident.",
+        "cues": [
+          "L39D108"
+        ]
+      },
+      {
+        "code": "back",
+        "title": "Come back",
+        "body": "She can still be angry when you return.",
+        "cues": [
+          "L39D107"
+        ]
+      }
+    ]
+  },
+  "temple": {
+    "slot": "9.2",
+    "actor": 15,
+    "rooms": [
+      20,
+      21,
+      27
+    ],
+    "name": "Lory and Phedoria at the temple",
+    "note": "Targeting either woman can lead to immediate retaliation.",
+    "group": "temple",
+    "steps": [
+      {
+        "code": "fight",
+        "title": "Target Lory or Phedoria",
+        "body": "With Phedoria present, threatening either woman with a weapon or attacking can start a timed shooting sequence. There is no two-warning rule here.",
+        "cues": [
+          "L20D38"
+        ],
+        "stage": "fight"
+      },
+      {
+        "code": "end",
+        "title": "Arkhan dies",
+        "body": "Only confirm this outcome if the shooting ended your game.",
+        "cues": [],
+        "stage": "end"
+      }
+    ],
+    "also": [
+      26
+    ]
+  },
+  "prisoner": {
+    "slot": "20.3",
+    "actor": 76,
+    "rooms": [
+      4
+    ],
+    "name": "The stockade prisoner",
+    "note": "A threat can draw a reply. The witnesses also react to a death.",
+    "group": "prisoner",
+    "steps": [
+      {
+        "code": "aim",
+        "title": "Target the prisoner with a weapon",
+        "body": "The captive can threaten Arkhan back. A reply is possible before a blow lands.",
+        "cues": [
+          "L04D88"
+        ]
+      },
+      {
+        "code": "witness",
+        "title": "If a prisoner dies",
+        "body": "Other prisoners can report the killing. Later calls for help, pleas and defiance depend on the witnesses and your position. They are separate reactions, not a required number of blows.",
+        "cues": [
+          "L04D213A",
+          "L04D214",
+          "L04D216",
+          "L04D218"
+        ]
+      }
+    ]
+  },
+  "jailer": {
+    "slot": "20.2",
+    "actor": 42,
+    "rooms": [
+      4
+    ],
+    "name": "The first jailer",
+    "note": "Prisoners can comment on a fight with the Guardian.",
+    "group": "jailer",
+    "steps": [
+      {
+        "code": "fight",
+        "title": "Fight the jailer near the prisoners",
+        "body": "When the prisoners can see the struggle, one raises the alarm and another encourages you. Both lines can belong to the same incident.",
+        "cues": [
+          "L04D205",
+          "L04D206"
+        ],
+        "stage": "fight"
+      }
+    ]
+  },
+  "cabaret": {
+    "slot": "35.2",
+    "actor": 10,
+    "rooms": [
+      16
+    ],
+    "name": "Delia at the Silver Reed",
+    "note": "You can trigger a call for help with words alone. This is separate from her escort warnings.",
+    "group": "cabaret",
+    "steps": [
+      {
+        "code": "threat",
+        "title": "First threat in dark stance",
+        "body": "As infected Arkhan, speak to Delia while Maor is alive. In this exchange she begs you to stop.",
+        "cues": [
+          "L16D118",
+          "L16D119"
+        ],
+        "stage": "verbal"
+      },
+      {
+        "code": "again",
+        "title": "Threaten her again",
+        "body": "Arkhan presses her and she calls for Maor. The game also records a warning that can carry over into the escort.",
+        "cues": [
+          "L16D120A",
+          "L16D120B",
+          "L16D121",
+          "L16D999"
+        ],
+        "stage": "alert"
+      },
+      {
+        "code": "hit",
+        "title": "Attack with a weapon",
+        "body": "Delia protests. Maor can interrupt while he is alive and still himself. This can set the same warning as the repeated threat.",
+        "cues": [
+          "L16D403",
+          "L16D999"
+        ],
+        "stage": "alert"
+      },
+      {
+        "code": "death",
+        "title": "If Maor dies",
+        "body": "After the incident she can refuse to talk. His later transformation has its own reply.",
+        "cues": [
+          "L16D408",
+          "L16D125"
+        ]
+      }
+    ],
+    "also": [
+      17
+    ]
+  },
+  "lorytalk": {
+    "slot": "58.3",
+    "actor": 15,
+    "rooms": [
+      29
+    ],
+    "name": "Lory after the Well",
+    "note": "In advanced form even a second dark exchange can trigger the shooting.",
+    "group": "lorytalk",
+    "steps": [
+      {
+        "code": "item",
+        "title": "Show a weapon",
+        "body": "Show her a weapon during conversation and she can ask you to put it away. Targeting her with it is a separate threat.",
+        "cues": [
+          "L29D46"
+        ]
+      },
+      {
+        "code": "threat",
+        "title": "First dark exchange",
+        "body": "After the initial conversation, use dark stance as advanced Arkhan. Lory asks you to stay calm and Phedoria warns you.",
+        "cues": [
+          "L29D34",
+          "L29D35"
+        ],
+        "stage": "verbal"
+      },
+      {
+        "code": "again",
+        "title": "Repeat in dark stance",
+        "body": "Lory calls for help and a timed shooting sequence begins. Neither exchange requires a swing.",
+        "cues": [
+          "L29D36"
+        ],
+        "stage": "fight"
+      }
+    ],
+    "also": [
+      26
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+/* A short guide stays in the scene. The log and dialogue expand in place. */
+#explorer .encGuide{border:1px solid var(--rim);border-radius:9px;margin:10px 0 0;background:var(--pane);padding:0;scroll-margin-block-start:calc(var(--top) + 10px);color:var(--snow);font:14px/1.48 'Segoe UI',sans-serif}
+#explorer .answer .encGuide{grid-column:1/-1;border-width:1px 0 0;border-radius:0;margin:0;background:light-dark(#f7fbf9,#0e2429)}
+#explorer .encGuide{container:guide / inline-size}
+#explorer .encGuide summary{display:flex;align-items:center;gap:6px 9px;list-style:none;padding:11px 14px;color:var(--jade);font:600 14px/1.4 'Segoe UI',sans-serif}
+#explorer .answer .encGuide summary{padding:10px 17px}
+#explorer .encGuide[open] summary{color:var(--brass)}
+#explorer .encGuide summary:before,#explorer .encGuide summary:after{display:none}
+.encGuide summary svg{width:16px;flex-shrink:0;transform:rotate(-90deg)}
+.encGuide[open] summary svg{transform:none}
+.encGuide summary small{margin-left:auto;text-align:right;font-size:12px}
+.encGuide summary small:empty{display:none}
+.encBody{padding:0 15px 12px}
+.encSide{min-width:0}
+.encNote{margin:2px 0 8px;color:var(--snow)}
+.encTracker small,.encTrail,.encCount span{display:block;color:var(--fog);font-size:12.5px}
+.encLog{padding:11px 13px;background:light-dark(#eff6f3,#0b2025);border:1px solid var(--rim);border-radius:8px}
+.encBar,.encCount,.encHead,.encCue,.encLinks{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.encCount b,.encAdvice{color:var(--brass)}
+.encAdvice{margin-bottom:5px;font-weight:550}
+.encCount span:last-child:not(:nth-child(2)){flex-basis:100%}
+.encBar{gap:6px;margin:9px 0}
+.encBar button{flex:auto}
+.encBar button,.encSaw{color:var(--jade);border:1px solid var(--rim);border-radius:6px;font:600 12.5px/1.38 'Segoe UI',sans-serif;padding:5px 9px}
+.encCount+.encBar button,.observed .encSaw{color:light-dark(#105f56,#c8f6e5);background:light-dark(#d5eee6,#1d4746);border-color:light-dark(#7ca59f,#366965)}
+.encBar button:hover,.encSaw:hover{border-color:var(--jade);text-decoration:none}
+.encSaw[hidden]{display:none}
+.encSaw:disabled{opacity:.55}
+.encTrail{margin-bottom:6px;overflow-wrap:anywhere}
+.encGuide ol{list-style:none;margin:17px 0 1px 5px;padding:0}
+.encGuide ol li{--dot:var(--brass);position:relative;margin:0;padding:0 0 17px 18px;border-left:1px solid var(--rim)}
+.encGuide ol li.danger{--dot:light-dark(#963b2a,#f49f8c)}
+.encGuide ol li.observed{--dot:var(--jade)}
+.encGuide ol li.suggested:before{box-shadow:0 0 0 3px var(--pane),0 0 0 5px var(--dot)}
+.encGuide ol li.suggested .encSaw{border-color:var(--dot);color:var(--dot)}
+@container guide (min-width:665px){
+ .encBody:has(.encLog){display:grid;grid-template-columns:clamp(242px,33%,308px) minmax(0,1fr);gap:24px;padding-top:4px;align-items:start}
+ .encBody:has(.encLog) ol{margin-top:0}
+ .encLog{padding:11px}
+ .encLog .encBar{gap:5px}
+ .encLog .encBar button{padding-inline:6px}
+ .encSide .encNote{margin:0 0 12px}
+}
+.encGuide ol li:last-child{padding-bottom:0;border-left-color:transparent}
+.encGuide ol li:before{content:'';position:absolute;left:-5px;top:10px;width:9px;height:9px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 3px var(--pane)}
+.encHead{justify-content:space-between;margin-bottom:4px;min-height:27px}
+.encHead b{color:var(--dot);font-size:14.5px}
+.encSaw{padding:3px 8px}
+.encCue{margin-top:7px;align-items:baseline;color:var(--fog);font:14.5px/1.45 Georgia,serif}
+.encCue>div{flex:1;min-width:min(165px,100%)}
+.encCue .link{font:600 12px/1.4 'Segoe UI',sans-serif;margin-right:4px;color:var(--jade)}
+.encLinks{gap:3px 14px;margin:9px 0;font:13px/1.4 'Segoe UI',sans-serif;color:var(--brass)}
+@media(max-width:650px){.encBody{padding:2px 10px 10px}.encGuide ol li{padding-left:12px}.encLog{padding:9px}.encGuide summary{flex-wrap:wrap}}

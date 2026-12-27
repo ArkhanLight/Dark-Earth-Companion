@@ -8,7 +8,7 @@ const playRules=(()=>{
  };
  const bedroom=[
   ['Got dressed before going out',[84],[1,2]],['Stepped out undressed',[12,84],[1,2]],
-  ['Waited by the bed',[12],[1]],['Hit Kalhi',[12,26],[1]]
+  ['Waited by the bed',[12],[1]],['Threatened or attacked Kalhi',[12,26],[1]]
  ];
  const custom={
   '56.2':'Jenna was alive at the meeting','56.3':'Jenna was dead before the meeting',

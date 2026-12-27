@@ -62,7 +62,7 @@ const fieldbook=(()=>{
  const rare=[
  [17,59,'Ian believes Arkhan','After the Well, enter from the hall with no Delia escort. Put the weapon away before explaining the poisoning.','L02D88 L02D90A L02D91C'],
  [47,81,'A replacement jailer','Remove Gork before a qualifying capture. Listen for Sordos calling Telk by name.','L32D08 L32D70'],
- [71,6,'A wound gives Arkhan away','Return Lodar’s counter in dark stance with the hit counter at 2. Compare the alternate explanation when it differs.','L18D284 L18D286 V570'],
+ [71,6,'A wound gives Arkhan away','Return Lodar’s counter in dark stance after turning him against you. Compare the account if you stopped after the warning.','L18D284 L18D286 V570'],
  [64,11,'A surviving record of Before','Look behind the left sleeper for Thunderbolt 23. Try the dark interaction at the wall and operate the other panel. The recording varies with form.','L13D01 SC13 SC14'],
  [28,87,'Kabak’s missing pestle','The Provider responds to both tools. The pestle is attached to Kabak as a prop, but his sampled inventory only lists the saber. The pickup remains unresolved.','L14D229 L14D230A'],
  [65,76,'The bunk hides a shortcut','Advance prisoner state beyond 1. Search the bunk in dark stance and interact again for crystal 19, skipping the need to cut a replacement.','Ve30 L04D72A L04D73A']

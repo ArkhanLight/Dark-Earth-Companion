@@ -27,6 +27,7 @@ const paths=(()=>{
   return `<div class="answer" ${id?'id="'+id+'"':''}>
    <div class="act"><h3>${esc(label)}</h3>${items.length?'<div class="itemTray">'+items.map(objectChip).join('')+'</div>':''}${playthrough.row(scene,index)}</div>
    <div class="result">${people.length||risk?'<div class="who">'+people.map(personChip).join('')+(risk?'<span class="fatal">Game over risk</span>':'')+'</div>':''}${details?'<p>'+esc(details)+'</p>':''}${extra}</div>
+   ${encounters.panels(scene+'.'+(index+1))}
   </div>`
  }
  const headings=story=>`<div class="pairLabels"><span>${story?'Situation':'What you do'}</span><span>${story?'What happens':'What changes'}</span></div>`;
@@ -36,7 +37,7 @@ const paths=(()=>{
    ${row('Get dressed first','',[],[['',25]],false,quote('L02D03A',84)+'<p>Take the clothing in your room before going out. Zed greets you normally.</p>','dressed')}
    ${row('Step out undressed','',[],[],false,quote('L02D02A',84)+'<div class="returnLine">If you go back inside</div>'+quote('L01D17A',12),'undressed')}
    ${row('Wait by the bed','',[],[],false,quote('L01D03',12)+'<p>Kalhi’s reminders change when you get dressed. In dark stance, she cuts your complaints short. Your assignment stays the same.</p>','bed')}
-   ${row('Hit Kalhi','',[],[],false,quote('L01D45A',26)+'<p><span class="fatal">Game over risk</span> Phedoria can shoot Arkhan. Kalhi reacts if he dies.</p>','attack')}
+   ${row('Threaten or attack Kalhi','',[],[],false,quote('L01D41',12)+'<p>Targeting her and the first attack sound alike. Only the attack counts. <span class="fatal">Game over risk</span> Attack again with a weapon and she can call Phedoria. No further swing is needed.</p>','attack')}
   </div>
   <div class="laterItem">${objectChip(['later',1])}<p><b>Kalhi’s disguise comes later.</b> Bogdaran’s old uniform helps her pass the platform guard. It has no effect on Zed’s greeting here.</p></div>`
  }
@@ -52,6 +53,8 @@ const paths=(()=>{
  function situation(k,n=0){
   const list=byCue.get(k)||[];
   const data=list.find(t=>t.scene===+n)||list.find(t=>t.note)||list[0];
+  const why=encounters.reason(k,n);
+  if(why&&!data?.note)return why;
   if(!data)return '';
   if(data.note)return data.note;
   const {scene,index}=data;
@@ -121,7 +124,7 @@ const paths=(()=>{
    const extra=i===60&&j===1?'<details class="otherItems"><summary>Other food and drink</summary><div class="itemTray">'+[13,34,64,36,56,77].map(k=>objectChip(['',k])).join('')+'</div></details>':'';
    const assigned=Object.keys(D.reactions[i]).filter(k=>D.reactions[i][k][0]===j).sort((a,b)=>D.reactions[i][a][3]-D.reactions[i][b][3]);
    const lead=i===60&&j===0?['L11D18A','L11D21B']:assigned.filter(k=>D.reactions[i][k][1]);
-   const other=assigned.filter(k=>!lead.includes(k));
+   const other=assigned.filter(k=>!lead.includes(k)&&!encounters.keys(i).includes(k));
    const seen=lead.map(speakerFor).filter(id=>id!==null).map(k=>atlas.canon(k));
    const peopleHere=a.actors.filter(k=>!seen.includes(atlas.canon(k)));
    const outcome=a.body||body;
@@ -148,7 +151,7 @@ const paths=(()=>{
   if(type==='person')return [...people,...GRAPH[n].actors].some(k=>k===+key||(bodyLabel(key)!=='Creature'&&atlas.canon(k)===atlas.canon(+key)));
   if(type==='item')return gear.includes(+key)||GRAPH[n].items.includes(+key);
   if(type==='room')return cards[n-1][1].includes(+key);
-  return type==='line'&&cards[n-1][4].includes(key)
+  return type==='line'&&(cards[n-1][4].includes(key)||encounters.keys(root(n)).includes(key))
  }
  function inspectRow(button,type,key){
   const row=button.closest('.answer');
@@ -165,7 +168,7 @@ const paths=(()=>{
    const selected=stack.at(-1)?.[3];
    if(type==='item')description=+key===1?'This is Kalhi’s disguise for the platform later in the game. Zed checks Arkhan’s clothing, item 25.':'Wear this in the bedroom for Zed’s dressed greeting. You can step outside first to hear his other line.';
    if(type==='person'){
-    if(selected===3||+key===26)description='If Arkhan hits Kalhi, Phedoria can shoot him. Kalhi has a separate reaction to his death.';
+    if(selected===3||+key===26)description='A repeat armed attack can make Kalhi call for help. Phedoria can then shoot Arkhan without another attack.';
     else if(+key===12)description=selected===1?'Kalhi scolds Arkhan if he steps outside undressed and returns.':'Kalhi’s reminders change when Arkhan dresses and when Zed calls from outside.';
     else description=selected===1?'Zed notices the missing uniform in the corridor. Return to the bedroom for Kalhi’s reaction.':'Zed greets Arkhan normally once he is dressed in the Guardian uniform.';
    }
@@ -204,9 +207,10 @@ const paths=(()=>{
  }
  function references(i){
   const group=idsFor(i);
-  const keys=uniq([...group.flatMap(n=>Object.keys(D.reactions[n])),...D.forks.flatMap(f=>f.choices.filter(o=>group.includes(o.scene)).flatMap(o=>o.keys))]);
-  const bedroomShown=['L02D03A','L02D02A','L01D17A','L01D03','L01D45A'];
-  const remaining=keys.filter(k=>root(i)===2?!bedroomShown.includes(k):!(D.reactions[i]?.[k]?.[0]>=0));
+  const combat=encounters.keys(root(i));
+  const keys=uniq([...combat,...group.flatMap(n=>Object.keys(D.reactions[n])),...D.forks.flatMap(f=>f.choices.filter(o=>group.includes(o.scene)).flatMap(o=>o.keys))]);
+  const bedroomShown=['L02D03A','L02D02A','L01D17A','L01D03',...combat];
+  const remaining=keys.filter(k=>!combat.includes(k)&&(root(i)===2?!bedroomShown.includes(k):!(D.reactions[i]?.[k]?.[0]>=0)));
   const films=remaining.filter(k=>cin[k]),normal=remaining.filter(k=>!cin[k]);
   const sources=uniq(group.flatMap(n=>cards[n-1][5]));
   const cue=k=>dialogs[k]?voice.row(k,i):cin[k]?filmCue(k,i):atlas.proof([k]);
@@ -243,7 +247,7 @@ const paths=(()=>{
      <p>${esc(i===83?'Kalhi wakes up in Arkhan’s quarters. Zed calls from outside and calls again if you wait. You can step out before the knock.':scenes[n].intro)}</p>
     </div>
     <div class="runBar" data-progress-bar="${n}"></div>
-    ${actions(i)}
+    ${actions(i)}${encounters.panels(String(n))}
     <div data-progress-facts="${n}"></div>
     <div class="readerFoot">
      ${prev&&n!==95?`<button class="prevScene" onclick="${jump(prev)}">${icon('left')} ${esc(name(prev))}</button>`:''}

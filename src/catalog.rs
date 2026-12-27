@@ -9,7 +9,9 @@ pub fn guide_data() -> V {
         "/guide.z"
     )))
     .expect("Invalid embedded guide");
-    serde_json::from_slice(&bytes).expect("Invalid guide JSON")
+    let mut guide: V = serde_json::from_slice(&bytes).expect("Invalid guide JSON");
+    guide["combat"] = serde_json::from_str(include_str!("../data/encounters.json")).unwrap();
+    guide
 }
 const SUBJECTS: &str = include_str!("../data/subjects.txt");
 
@@ -149,6 +151,21 @@ impl Catalog {
             }
             for cue in list(&card[4]) {
                 keywords.push(text(cue))
+            }
+            for profile in d["combat"].as_object().into_iter().flat_map(|m| m.values()) {
+                let slot = text(&profile["slot"]);
+                let scene = slot.split('.').next().unwrap_or_default();
+                if scene == n.to_string() {
+                    keywords.extend([
+                        text(&profile["name"]),
+                        text(&profile["note"]),
+                        "hits attempts warnings",
+                    ]);
+                    for step in list(&profile["steps"]) {
+                        keywords.extend([text(&step["title"]), text(&step["body"])]);
+                        keywords.extend(list(&step["cues"]).iter().map(text));
+                    }
+                }
             }
             let rooms = list(&card[1])
                 .iter()
@@ -315,6 +332,18 @@ mod tests {
         assert_eq!(c.search("zed", "person")["total"], 3);
         assert!(c.search("kalhi uniform", "card")["total"].as_u64().unwrap() > 0);
         assert!(c.audio.contains_key("L39D24"));
+        assert!(
+            c.search("kalhi attack warning", "card")["total"]
+                .as_u64()
+                .unwrap()
+                > 0
+        );
+        assert!(
+            c.search("danrys L15D76B", "card")["total"]
+                .as_u64()
+                .unwrap()
+                > 0
+        );
         for e in &c.links {
             let (a, b) = (
                 e[0].as_u64().unwrap() as usize,

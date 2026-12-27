@@ -17,7 +17,9 @@ const CSS: &str = concat!(
     "\n",
     include_str!("ui/settings.css"),
     "\n",
-    include_str!("ui/playthrough.css")
+    include_str!("ui/playthrough.css"),
+    "\n",
+    include_str!("ui/encounters.css")
 );
 const JS: &str = concat!(
     include_str!("ui/app.js"),
@@ -39,6 +41,8 @@ const JS: &str = concat!(
     include_str!("ui/updates.js"),
     "\n",
     include_str!("ui/play-rules.js"),
+    "\n",
+    include_str!("ui/encounters.js"),
     "\n",
     include_str!("ui/playthrough.js"),
     "\n",

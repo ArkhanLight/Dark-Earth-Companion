@@ -65,7 +65,7 @@ const voice=(()=>{
   if(!d.open||d.dataset.loaded)return;
   const k=d.dataset.line,[records,calls,wave,exe]=dialogs[k];
   const places=uniq(calls.map(j=>ev[j][0]));
-  const scenes=cards.flatMap((c,j)=>D.reactions[j+1]?.[k]?[j+1]:[]);
+  const scenes=cards.flatMap((c,j)=>D.reactions[j+1]?.[k]||encounters.keys(j+1).includes(k)?[j+1]:[]);
   const body=records.map((r,j)=>(j?'<p>'+esc(r[0])+' · '+esc(r[1])+'</p>':'')+`<div class="mono">${esc(r[2]==='COMMON'?'COMMON':'NWDIAL'+r[2])}.TXT · line ${r[3]}</div>`).join('');
   const extras=uniq(scenes.map(n=>paths.name(n))).map(name=>{
    const n=scenes.find(v=>paths.name(v)===name);
