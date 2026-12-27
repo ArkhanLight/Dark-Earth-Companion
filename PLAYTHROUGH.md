@@ -30,6 +30,7 @@ Older checkmarks carry over without adding hits. A log entry can be removed from
 - For dialogue, a recorded death affects the label when every indexed call for that line has the same named life or death check. Mixed calls stay unlabelled. Playing a recording never changes your progress.
 - **My playthrough** shows your history and the changes it explains. Select a scene to jump to it. Uncheck an individual entry to correct it, or use **Undo** and **Redo** for the most recent 100 edits in that run.
 - Before trying another route, use **Copy run**. **New run** starts empty and keeps the previous run. Choose the active run in the dropdown. **Hide tracking** returns to the regular guide and keeps the checks.
+- **Delete run** removes the selected run and its history after confirmation. Check the run number in the prompt. Cancel or press Escape to go back. Deletion is permanent. Other runs keep their numbers and histories. Deleting your only run starts an empty one. Game saves are unaffected.
 - Loading a game save does not rewind the companion. Choose the corresponding run or undo the later checks yourself. Use one companion window at a time.
 
 ## Coverage and design

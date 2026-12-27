@@ -32,6 +32,6 @@ Open an encounter in Path explorer. With the game connected, play a line and fol
 
 ## Coverage
 
-Version 1.2.1 contains 37 authored encounters and 122 response entries. They reference 154 distinct dialogue IDs. Other scenes still use the standard guide and evidence viewer. The counts describe coverage of the guide, not every possible action in the game. The branches come from script inspection. They have not all been reproduced in live play.
+Version 1.2.2 contains 37 authored encounters and 122 response entries. They reference 154 distinct dialogue IDs. Other scenes still use the standard guide and evidence viewer. The counts describe coverage of the guide, not every possible action in the game. The branches come from script inspection. They have not all been reproduced in live play.
 
 The app’s built-in checks validate the references, journal entries and representative branch changes. Those checks cannot prove a particular game state is reachable.

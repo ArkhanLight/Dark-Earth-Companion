@@ -6,8 +6,24 @@ const playthrough=(()=>{
  const key='sparta.playthrough.v1';
  const labels={locked:'Locked',changed:'Changed',open:'Possible',need:'Needs a check'};
  const rank={locked:4,need:3,open:2,changed:1};
- const journal=()=>({ids:[],undo:[],redo:[]});
- const empty=()=>({active:false,run:0,runs:[journal()]});
+ const journal=number=>({number,ids:[],undo:[],redo:[]});
+ const empty=()=>({active:false,run:0,runs:[journal(1)],nextNumber:2});
+ // The selected index can move when another run is deleted. Its visible
+ // number stays fixed, including for runs created before version 1.2.2.
+ function numberRuns(data){
+  let next=1;
+  for(const r of data.runs){
+   if(!Number.isSafeInteger(r.number)||r.number<next)r.number=next;
+   next=r.number+1
+  }
+  if(!Number.isSafeInteger(data.nextNumber)||data.nextNumber<next)data.nextNumber=next
+ }
+ function withoutActiveRun(data){
+  const runs=data.runs.filter((_,i)=>i!==data.run);
+  let nextNumber=data.nextNumber;
+  if(!runs.length)runs.push(journal(nextNumber++));
+  return {...data,runs,nextNumber,run:Math.min(data.run,runs.length-1)}
+ }
  let db=empty(),state,dialog,tab='log',feedback='',first=false;
  const run=()=>db.runs[db.run];
  const byScene=new Map();
@@ -49,7 +65,7 @@ const playthrough=(()=>{
   try{
    const stored=JSON.parse(localStorage.getItem(key));
    if(stored?.runs?.[stored.run]&&stored.runs.every(r=>Array.isArray(r.ids)&&Array.isArray(r.undo)&&Array.isArray(r.redo))){
-    db=stored;
+    db=stored;db.run=Number(db.run);numberRuns(db);
     for(const r of db.runs)r.ids=restoreIds(r.ids)
    }
   }catch{feedback='Could not read the previous log.'}
@@ -114,11 +130,43 @@ const playthrough=(()=>{
   db.run=+index;feedback='';persist()
  }
  function create(copy){
-  const r=journal();
+  const r=journal(db.nextNumber++);
   if(copy)r.ids=[...run().ids];
   db.runs.push(r);db.run=db.runs.length-1;
   feedback=copy?'Copied your checks. The original run is unchanged.':'Started an empty run. Your last run is saved.';
   tab='log';persist()
+ }
+ function deleteRun(){
+  if(!db.active||!dialog.open||$('deleteRunPrompt'))return;
+  const target=run(),next=withoutActiveRun(db);
+  const prompt=document.createElement('dialog');
+  prompt.id='deleteRunPrompt';
+  prompt.setAttribute('aria-labelledby','deleteRunTitle');
+  prompt.setAttribute('aria-describedby','deleteRunDetails');
+  const after=db.runs.length===1?'A new empty run will take its place.':'Your other runs will stay unchanged.';
+  prompt.innerHTML=`<h2 id="deleteRunTitle">Delete Run ${target.number}?</h2>
+   <div id="deleteRunDetails"><p>This permanently removes this run’s log and undo history. ${after}</p>
+   <p>Your Dark Earth save files are safe.</p></div>
+   <p class="deleteError" role="alert"></p>
+   <div class="deleteActions"><button type="button" autofocus id="cancelDelete">Cancel</button><button type="button" id="confirmDelete">Delete run</button></div>`;
+  document.body.append(prompt);
+  prompt.addEventListener('close',()=>prompt.remove(),{once:true});
+  $('cancelDelete').onclick=()=>prompt.close();
+  $('confirmDelete').onclick=()=>{
+   if(!prompt.open||run()!==target)return;
+   // Only replace the visible journal once the new list is saved.
+   try{localStorage.setItem(key,JSON.stringify(next))}
+   catch{
+    prompt.querySelector('.deleteError').textContent='Couldn’t save the change. Your run is still here.';
+    return
+   }
+   db=next;tab='log';state=evaluate(run().ids);
+   feedback='Deleted Run '+target.number+' · Now tracking Run '+run().number;
+   prompt.close();refresh();
+   dialog.querySelector('.journalBody').scrollTop=0;
+   dialog.querySelector('select').focus()
+  };
+  prompt.showModal()
  }
  function enable(on){
   db.active=on;feedback='';first=false;
@@ -272,7 +320,7 @@ const playthrough=(()=>{
    const why=source.map(k=>esc(record(k).label)).join(' + ');
    return `<section data-mode="${type}"><span class="runState">${labels[type]} · ${group.length}</span><b>${why}</b><p>${esc(reason)}</p><ul class="runLinks">${links}</ul></section>`
   }).join('');
-  dialog.innerHTML=heading+`<div class="runTools"><select aria-label="Active playthrough" onchange="playthrough.choose(this.value)">${db.runs.map((r,j)=>'<option value="'+j+'" '+(j===db.run?'selected':'')+'>Run '+(j+1)+' · '+r.ids.length+(r.ids.length===1?' check':' checks')+'</option>').join('')}</select><button onclick="playthrough.create(true)" title="Keep this run and continue in a copy">Copy run</button><button onclick="playthrough.create(false)">New run</button></div>
+  dialog.innerHTML=heading+`<div class="runTools"><select aria-label="Active playthrough" onchange="playthrough.choose(this.value)">${db.runs.map((r,j)=>'<option value="'+j+'" '+(j===db.run?'selected':'')+'>Run '+r.number+' · '+r.ids.length+(r.ids.length===1?' check':' checks')+'</option>').join('')}</select><button onclick="playthrough.create(true)" title="Keep this run and continue in a copy">Copy run</button><button onclick="playthrough.create(false)">New run</button><button type="button" class="runDelete" onclick="playthrough.deleteRun()" aria-haspopup="dialog">Delete run</button></div>
     <div class="runTabs"><button aria-pressed="${tab==='log'}" onclick="playthrough.show('log')">Recorded · ${r.ids.length}</button><button aria-pressed="${tab==='changes'}" onclick="playthrough.show('changes')">What changed · ${changes.length}</button></div>
     <p class="runNote">${tab==='log'?'Newest first. Uncheck a mistake or undo checks after reloading a save.':'Locks apply to specific actions. Possible means a known requirement is met. Other conditions can still apply.'}</p>
     <div class="journalBody">${(tab==='changes'?impact:history)||'<p class="runNote">'+(tab==='log'?'Check an action or an outcome in the guide to start your log.':'No later changes identified from the recorded facts.')+'</p>'}</div>
@@ -282,6 +330,12 @@ const playthrough=(()=>{
  function check(){
   const nodes=[...records.values()].filter(r=>r.kind==='action'||r.kind==='story');
   encounters.check(evaluate);
+  const old={run:1,runs:[{ids:['2.1']},{ids:['2.2']},{ids:['4.1']}]};
+  numberRuns(old);
+  const cut=withoutActiveRun(old);
+  if(old.runs.length!==3||cut.runs.length!==2||cut.runs[cut.run].number!==3||cut.runs[0]!==old.runs[0])throw Error('delete active run');
+  const one=withoutActiveRun(cut),fresh=withoutActiveRun(one);
+  if(one.run!==0||fresh.runs.length!==1||fresh.runs[0].number!==4||fresh.runs[0].ids.length||fresh.runs[0].undo.length||fresh.runs[0].redo.length)throw Error('replace final run');
   if(nodes.length!==250||!lifeTests.size)throw Error('playthrough coverage');
   const facts=new Set([...records.keys(),...Object.values(implies).flat()]);
   for(const [id] of Object.entries(implies))if(!records.has(id))throw Error('unknown action '+id);
@@ -299,5 +353,5 @@ const playthrough=(()=>{
    [['dead:9','rock','power','pattern'],'77.3','open'],[[],'31.1',undefined]
   ])if(evaluate(ids).status.get(id)?.type!==expected)throw Error('rule for '+id);
  }
- return {init,row,line,scope,check,paint,show,step,enable,create,choose,jumpTo,locked:()=>!!dialog?.open}
+ return {init,row,line,scope,check,paint,show,step,enable,create,deleteRun,choose,jumpTo,locked:()=>!!dialog?.open}
 })();

@@ -1,8 +1,8 @@
-# Dark Earth Companion · 1.2.1
+# Dark Earth Companion · 1.2.2
 
 An unofficial Windows guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
 
-**[Download the Windows app](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest/download/Dark-Earth-Companion.exe)** · [Release notes and checksum](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest)
+**[Download the Windows app](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest/download/Dark-Earth-Companion.exe)** · [Release notes and checksum](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest) · [Full changelog](CHANGELOG.md)
 
 ![The companion’s sun map with chapters and story connections](docs/brain-map.png)
 
@@ -18,7 +18,7 @@ An unofficial Windows guide to **Dark Earth** (1997), written for the English PC
 
 Moving from 1.0? Download the latest stable version once and run it. The app keeps your 1.0 folder, bookmarks and theme on the same Windows account. The separate playthrough preview keeps its own data. To use that profile, start the app with `--preview-profile`.
 
-From 1.1 onward, the app checks this repository’s latest stable release when you open the guide. Starting with 1.2.1, a centered window lets you choose **Update** or **Later**. The download starts only when you choose **Update**. After **Later**, you can start the download in **Options**. The guide stays blurred and inactive during download and verification. When the update is ready, choose **Restart to update** or **Later**. After verification, **Later** keeps the file in memory until you close the app. You can finish from **Options**. If you quit first, the app can download the update again next time.
+From 1.1 onward, the app checks this repository’s latest stable release when you open the guide. Starting with the 1.2.2 public release, a centered window lets you choose **Update** or **Later**. The download starts only when you choose **Update**. After **Later**, you can start the download in **Options**. The guide stays blurred and inactive during download and verification. When the update is ready, choose **Restart to update** or **Later**. After verification, **Later** keeps the file in memory until you close the app. You can finish from **Options**. If you quit first, the app can download the update again next time.
 
 Keep the EXE in a folder you can write to. Only the companion restarts. The game stays open. Under **Options**, you can turn off startup checks or use **Check now**. The update check contacts GitHub without a login. Your game folder, files, saves and playthrough stay on your PC. You can use the guide offline.
 
@@ -56,7 +56,7 @@ The guide combines scene analysis, item and actor checks, observations from samp
 
 ## Track a playthrough
 
-Choose **Track my choices** to record actions as you play. The guide explains when something you recorded changes a reaction or closes a route. Locations, characters and Path explorer share one log. Tracking is optional and manual. In **Warnings & combat**, record each swing as a hit, miss or uncertain attempt. Choose **Saw this** to confirm a reaction and **✓ Seen** to uncheck it. **Reset attempts** clears the swing count while preserving your reactions and visits. See [My playthrough](PLAYTHROUGH.md) for a worked example and the limits of these rules.
+Choose **Track my choices** to record actions as you play. The guide explains when something you recorded changes a reaction or closes a route. Locations, characters and Path explorer share one log. Tracking is optional and manual. In **Warnings & combat**, record each swing as a hit, miss or uncertain attempt. Choose **Saw this** to confirm a reaction and **✓ Seen** to uncheck it. **Reset attempts** clears the swing count while preserving your reactions and visits. Use **Delete run** beside **Copy run** and **New run** to remove a run after confirmation. Other runs keep their numbers. See [My playthrough](PLAYTHROUGH.md) for a worked example and the limits of these rules.
 
 ## Build from source
 

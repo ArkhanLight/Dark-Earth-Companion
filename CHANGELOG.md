@@ -1,0 +1,42 @@
+# Dark Earth Companion changelog
+
+[Download the latest Windows release](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest)
+
+This unofficial guide covers the English PC 1.1 edition of *Dark Earth* (1997). It contains full story spoilers. The guide works offline. Dialogue, recordings, models, room views and movies come from your own copy of the game.
+
+## [1.2.2](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.2.2) · Run management
+
+- Added **Delete run** next to **Copy run** and **New run**. The prompt names the run and explains what will be removed. Cancel or press Escape to keep it.
+- Deletion removes the selected run and its history permanently. Other runs keep their numbers, logs and undo history. Deleting the only run creates a fresh one. Game saves are unaffected.
+- Includes all the changes from 1.2.1 below. When upgrading, your installed version still controls the current download.
+
+## [1.2.1](https://github.com/ArkhanLight/Dark-Earth-Companion/commit/0b6d278e038c1beee18703a9555139819805c6f2) · Source only, first distributed in 1.2.2
+
+- **Reset attempts** clears hits, misses and uncertain swings for the current counter. **Undo reset** restores those entries in order. Other reactions and visits stay recorded.
+- **Saw this** toggles a reaction on and off. Multiple clicks recorded by 1.2.0 become a single check.
+- **Leave area** changes to **Return to area** when you leave. Returning records your visit and preserves warnings.
+- Startup checks can be switched off. When a version is available, choose **Update** to begin downloading or **Later** to defer. The centered window shows progress and the guide stays blurred and inactive during download and verification. You choose when to restart.
+
+## [1.2.0](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.2.0) · Warnings and combat
+
+- Added 37 encounters with 122 reactions and 154 dialogue references, accessible through Path explorer, Characters and Locations.
+- Track hits, misses, uncertain attempts, weapon draws, sheathing, leaving and coming back. Confirm observed reactions separately. A swing can provoke a response even when damage is unclear.
+- Added consequences that carry across scenes, including changes to the forge and a later conversation at the Wreck. Older playthroughs keep their checkmarks without inventing swing counts.
+- Added script notes about shared warnings and the conditions for backing down or escalating a confrontation.
+
+## [1.1.1](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.1.1) · Update detection
+
+- Fixed a cached GitHub redirect that could make the companion miss a newer release.
+
+## [1.1.0](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.1.0) · My playthrough
+
+- Added optional manual tracking across 250 actions and story events. Record visits, meetings and deaths to see which choices change, become possible or get locked.
+- Added a local journal shared across Path explorer, Characters and Locations. Copy a run to try another route, start a separate one, or undo and redo recent edits.
+- Moved the Windows companion to Tauri 2. Added automatic downloads from GitHub with signature and version checks, and a choice of when to restart.
+
+## [1.0.0](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.0.0) · First Windows release
+
+- Introduced Path explorer with choices, alternate routes, game overs and reactions that vary with stance, items and earlier actions.
+- Added chapter and timeline views, character relationships and a sun-shaped Brain map covering 97 guide entries and 198 connections.
+- Added character, item, location, dialogue and cutscene browsers. A complete matching game installation provides 190 static 3D models, 407 background views and 31 films.
+- Included search, bookmarks, script references, offline guide mode, game folder selection and light and dark themes.
