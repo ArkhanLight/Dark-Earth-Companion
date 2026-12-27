@@ -52,7 +52,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         64,
     )?;
     let window = WindowBuilder::new()
-        .with_title("Dark Earth  •  Companion")
+        .with_title("Dark Earth  •  Companion  —  Playthrough preview")
         .with_inner_size(LogicalSize::new(width, height))
         .with_min_inner_size(LogicalSize::new(480., 440.))
         .with_theme(Some(Theme::Dark))

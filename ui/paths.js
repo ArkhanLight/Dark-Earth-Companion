@@ -23,8 +23,9 @@ const paths=(()=>{
   return `<div class="reply">${personChip(actor)}<span class="spoken">“${esc(sub(k)[1])}”</span>${voice.button(k)}</div>`
  }
  function row(label,details,people,items,risk,extra='',id=''){
+  const scene=root(activeScene),index=scene===2?['dressed','undressed','bed','attack'].indexOf(id):Number(id.slice(8))-1;
   return `<div class="answer" ${id?'id="'+id+'"':''}>
-   <div class="act"><h3>${esc(label)}</h3>${items.length?'<div class="itemTray">'+items.map(objectChip).join('')+'</div>':''}</div>
+   <div class="act"><h3>${esc(label)}</h3>${items.length?'<div class="itemTray">'+items.map(objectChip).join('')+'</div>':''}${playthrough.row(scene,index)}</div>
    <div class="result">${people.length||risk?'<div class="who">'+people.map(personChip).join('')+(risk?'<span class="fatal">Game over risk</span>':'')+'</div>':''}${details?'<p>'+esc(details)+'</p>':''}${extra}</div>
   </div>`
  }
@@ -89,7 +90,7 @@ const paths=(()=>{
   const known=common.slice(0,compact?3:6).join(' · ');
   const alt=alternatives.join('  /  ');
   const status=!count?'No matched script call. It may be unused.':!known&&!alt&&!why?'The script calls this line here. The exact trigger is unknown.':'';
-  return `<div class="cueWhen">${why?'<div class="cueReason">'+esc(why)+'</div>':''}${known?'<span class="cueTests">'+esc(known)+'</span>':''}${alt&&!compact?'<div class="cueAlternatives">Possible checks · '+esc(alt)+'</div>':''}${status?'<div class="cueUnknown">'+esc(status)+'</div>':''}</div>`
+  return `<div class="cueWhen">${playthrough.line(k)}${why?'<div class="cueReason">'+esc(why)+'</div>':''}${known?'<span class="cueTests">'+esc(known)+'</span>':''}${alt&&!compact?'<div class="cueAlternatives">Possible checks · '+esc(alt)+'</div>':''}${status?'<div class="cueUnknown">'+esc(status)+'</div>':''}</div>`
  }
  function speakerFor(k){
   const targets=uniq((dialogs[k]?.[1]||[]).map(j=>ev[j][2][2]).filter(x=>people[x]));
@@ -241,7 +242,9 @@ const paths=(()=>{
      <h1>${esc(name(i))}</h1>
      <p>${esc(i===83?'Kalhi wakes up in Arkhan’s quarters. Zed calls from outside and calls again if you wait. You can step out before the knock.':scenes[n].intro)}</p>
     </div>
+    <div class="runBar" data-progress-bar="${n}"></div>
     ${actions(i)}
+    <div data-progress-facts="${n}"></div>
     <div class="readerFoot">
      ${prev&&n!==95?`<button class="prevScene" onclick="${jump(prev)}">${icon('left')} ${esc(name(prev))}</button>`:''}
      ${nextBtn}

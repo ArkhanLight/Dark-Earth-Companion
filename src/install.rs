@@ -13,7 +13,7 @@ pub fn home() -> PathBuf {
     std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
-        .join("Dark Earth Companion")
+        .join("Dark Earth Companion Preview")
 }
 
 pub fn choose() -> Result<Option<String>, String> {

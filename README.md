@@ -1,4 +1,6 @@
-# Dark Earth Companion
+# Dark Earth Companion · 1.1 local preview
+
+This branch adds an optional **My playthrough** log. See [Preview notes](PREVIEW.md) for a quick test and the limits of the rules. The download link below is for the public 1.0 release. The preview stores its data separately under `%LOCALAPPDATA%\Dark Earth Companion Preview`.
 
 An unofficial Windows guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
 

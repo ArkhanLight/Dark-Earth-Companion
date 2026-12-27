@@ -132,6 +132,7 @@ function navigate(args){
   activeScene=GRAPH[ch]?ch:2;
   paths.render(activeScene,args[2])
  }else guideView(...args);
+ playthrough.paint(main);
  $('prevView').disabled=!trail.length;$('nextView').disabled=!future.length;
  window.scrollTo(0,0);
  if(next==='explorer'&&args[2]==='dialogue'){
@@ -139,6 +140,7 @@ function navigate(args){
  }else if(next==='explorer')main.querySelector('.emphasis')?.scrollIntoView({block:'nearest'})
 }
 document.addEventListener('keydown',e=>{
+ if(playthrough.locked()){e.stopImmediatePropagation();return}
  if(settings.locked()){if(e.key==='Escape'||e.ctrlKey||e.altKey)e.stopImmediatePropagation();if(e.key==='Escape')e.preventDefault();return}
  if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(!panel.open)finder();return}
  if(e.ctrlKey&&e.key.toLowerCase()==='b'){e.preventDefault();$('fold').click();return}
@@ -223,7 +225,7 @@ async function drawTrace(i){
 $('content').addEventListener('error',e=>{
  if(e.target instanceof HTMLAudioElement&&!e.target.hidden&&e.target.nextElementSibling)e.target.nextElementSibling.textContent='Voice file unavailable. Check your game folder and the second disc files.'
 },true);
-settings.init();chromeInit();go('explorer',2);if(APP.first)settings.open(true);
+playthrough.init();settings.init();chromeInit();go('explorer',2);if(APP.first)settings.open(true);
 async function nativeCheck(){
  try{
   settings.open(false);
@@ -237,7 +239,7 @@ async function nativeCheck(){
   $('preferences').close();
   const tabs=[...$('sections').querySelectorAll('.navset > button[data-tab]')].map(b=>b.dataset.tab);
   if(tabs.length!==12||arr(views).some(k=>k!=='guide'&&!tabs.includes(parentView(k))))throw Error('sidebar');
-  paths.check();
+  paths.check();playthrough.check();
   main.querySelector('.nextScene').click();
   if(activeScene!==4||!main.querySelector('.actorFace'))throw Error('next encounter');
   if(!main.querySelector('#response2 .cueWhen')?.textContent.includes('dark stance'))throw Error('sentry trigger');
