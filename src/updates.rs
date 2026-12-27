@@ -2,7 +2,10 @@
 //! knows the endpoint, the release asset URL, and the executable to replace.
 use crate::Companion;
 use semver::Version;
-use std::{io::Write, time::Duration};
+use std::{
+    io::Write,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 use tauri::{AppHandle, State, async_runtime::Mutex};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
@@ -31,6 +34,16 @@ fn eligible(current: &str, version: &str, url: &str) -> bool {
         && url == format!("{RELEASES}/v{version}/Dark-Earth-Companion.exe")
 }
 
+// A cache can keep GitHub's "latest" redirect pointing at an older tag even
+// after a release. Refresh the redirect without sending any user or device ID.
+fn fresh_manifest(endpoint: &str, now: SystemTime) -> Result<url::Url, String> {
+    let mut url = url::Url::parse(endpoint).map_err(|_| CHECK_FAILED)?;
+    let seconds = now.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+    url.query_pairs_mut()
+        .append_pair("check", &seconds.to_string());
+    Ok(url)
+}
+
 #[tauri::command]
 pub async fn check_update(
     app: AppHandle,
@@ -42,8 +55,17 @@ pub async fn check_update(
     if let Some(package) = slot.as_ref() {
         return Ok(Some(package.release.version.clone()));
     }
+    let endpoint = app
+        .config()
+        .plugins
+        .0
+        .get("updater")
+        .and_then(|v| v["endpoints"][0].as_str())
+        .ok_or(CHECK_FAILED)?;
     let updater = app
         .updater_builder()
+        .endpoints(vec![fresh_manifest(endpoint, SystemTime::now())?])
+        .map_err(|_| CHECK_FAILED)?
         .timeout(Duration::from_secs(60))
         .configure_client(|c| c.connect_timeout(Duration::from_secs(8)))
         .build()
@@ -129,6 +151,19 @@ mod tests {
         ] {
             assert!(!eligible("1.1.0", "1.2.0", &bad));
         }
+    }
+
+    #[test]
+    fn refreshes_only_the_manifest_query() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let base = config["plugins"]["updater"]["endpoints"][0]
+            .as_str()
+            .unwrap();
+        let first = fresh_manifest(base, UNIX_EPOCH + Duration::from_secs(60)).unwrap();
+        let later = fresh_manifest(base, UNIX_EPOCH + Duration::from_secs(61)).unwrap();
+        assert_ne!(first, later);
+        assert_eq!(later.as_str(), format!("{base}?check=61"));
     }
 
     #[test]

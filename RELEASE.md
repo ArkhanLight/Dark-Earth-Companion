@@ -1,4 +1,6 @@
-## Dark Earth Companion 1.1
+## Dark Earth Companion 1.1.1
+
+This patch refreshes the GitHub release lookup so a cached redirect cannot keep pointing the app at an older release. If 1.1.0 cannot find an update, use the direct download below.
 
 Download **Dark-Earth-Companion.exe** under **Assets** and run it on 64-bit Windows with WebView2. No installer or GitHub account is needed. If you have version 1.0, download this version manually once. You can keep your existing bookmarks, folder and theme.
 

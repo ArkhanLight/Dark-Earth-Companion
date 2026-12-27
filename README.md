@@ -1,4 +1,4 @@
-# Dark Earth Companion · 1.1
+# Dark Earth Companion · 1.1.1
 
 An unofficial Windows guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
 
@@ -16,7 +16,7 @@ An unofficial Windows guide to **Dark Earth** (1997), written for the English PC
 
 ## Updating the companion
 
-Moving from 1.0? Download 1.1 once and run it. The app keeps your 1.0 folder, bookmarks and theme on the same Windows account. The separate playthrough preview keeps its own data. To use that profile, start the app with `--preview-profile`.
+Moving from 1.0? Download 1.1.1 once and run it. The app keeps your 1.0 folder, bookmarks and theme on the same Windows account. The separate playthrough preview keeps its own data. To use that profile, start the app with `--preview-profile`.
 
 From 1.1 onward, the app checks this repository’s latest stable release when you open the guide. It announces new versions, downloads them in the background and verifies the signature and version. Choose **Restart to update** when convenient. **Later** keeps the download in memory until you close the app. You can finish from **Options**. If you quit first, the app can download the update again next time.
 
