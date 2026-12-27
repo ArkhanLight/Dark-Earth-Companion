@@ -1,6 +1,6 @@
 # My playthrough
 
-This Windows preview keeps its own folder settings and WebView profile. Choose the game folder on first launch or use guide only. Nothing here attaches to the running game.
+Choose the game folder on first launch or use guide only. Your log is local and manual. The companion does not attach to the game.
 
 ## Try it at the forge
 
@@ -18,12 +18,12 @@ This Windows preview keeps its own folder settings and WebView profile. Choose t
 - For dialogue, a recorded death affects the label when every indexed call for that line has the same named life or death check. Mixed calls stay unlabelled. Playing a recording never changes your progress.
 - **My playthrough** shows your history and the changes it explains. Select a scene to jump to it. Uncheck an individual entry to correct it, or use **Undo** and **Redo** for the most recent 100 edits in that run.
 - Before trying another route, use **Copy run**. **New run** starts empty and keeps the previous run. Choose the active run in the dropdown. **Hide tracking** returns to the regular guide and keeps the checks.
-- Loading a game save does not rewind the companion. Choose the corresponding run or undo the later checks yourself. Use one preview window at a time.
+- Loading a game save does not rewind the companion. Choose the corresponding run or undo the later checks yourself. Use one companion window at a time.
 
 ## Coverage and design
 
 The guide records observations. It does not infer a death from an attack, an item from a possible drop, or a failed encounter from checking a different chapter. Some paths only have reading notes. The rules are interpretations of the guide and the indexed script calls, and cannot predict every in-game state.
 
-The app stores run history in the preview’s WebView local storage under `sparta.playthrough.v1`. No account is involved. `ui/play-rules.js` assigns stable keys to observations and describes effects on individual actions. `ui/playthrough.js` evaluates the recorded observations, displays the results and handles manual edits. Keep those keys stable or migrate older histories when editing the guide.
+The app stores run history in WebView local storage under `sparta.playthrough.v1`. No account is involved. `ui/play-rules.js` assigns stable keys to observations and describes effects on individual actions. `ui/playthrough.js` evaluates the recorded observations, displays the results and handles manual edits. Keep those keys stable or migrate older histories when editing the guide.
 
-A future game integration could supply observations separately from manual entries. It would need to distinguish confirmed facts from unknowns, recognize save changes and keep manual corrections recoverable. This preview has no live integration.
+A future game integration could supply observations separately from manual entries. It would need to distinguish confirmed facts from unknowns, recognize save changes and keep manual corrections recoverable. The app has no live integration.

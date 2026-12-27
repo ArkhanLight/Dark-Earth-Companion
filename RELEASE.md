@@ -1,12 +1,11 @@
-## Dark Earth Companion 1.0
+## Dark Earth Companion 1.1
 
-Download **Dark-Earth-Companion.exe** under **Assets**. Run the file on 64-bit Windows with WebView2. No installer is needed.
+Download **Dark-Earth-Companion.exe** under **Assets** and run it on 64-bit Windows with WebView2. No installer or GitHub account is needed. If you have version 1.0, download this version manually once. You can keep your existing bookmarks, folder and theme.
 
-On first launch, browse to the English PC 1.1 game folder containing `datas`, `objets` and `persos`. The **Options** panel lets you update that folder and choose a light or dark theme. The guide also works without connecting a game.
+- **My playthrough** lets you check off actions as you play. See which choices are affected later, record what happened to characters, undo a choice or keep a separate run. Tracking is optional and stays on your computer.
+- **Automatic updates** announce new stable releases and download them from GitHub. The app verifies the signature and version. Choose when to restart. You can switch automatic checks off in **Options**.
+- The app now uses Tauri 2. Path explorer, the sun map, dialogue, models, room views and cutscenes are still available.
 
-- Follow choices and hear responses in Path explorer. Open **More reactions** for dialogue that changes with your stance, items or earlier actions.
-- Explore the chapter timeline, character links and sun map across 97 entries.
-- Browse 3D models, room views, voices and 31 cutscenes from your own game files.
-- Search the guide and check the script references behind a reaction.
+For the local media, point the app to the main English PC 1.1 folder with both discs available. You can also use the guide offline without an installation. The app never writes to the game or its saves.
 
-**Full spoilers.** Built for the English PC 1.1 release. Other versions and incomplete disc layouts may leave some material unavailable. The executable is unsigned. The SHA-256 checksum is included alongside the download.
+**Full story spoilers.** The update signature is for the companion’s updater. The Windows EXE has no Authenticode certificate. `SHA256SUMS.txt` is available for manual verification. `latest.json` is for automatic updates.

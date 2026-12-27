@@ -4,7 +4,7 @@ const settings=(()=>{
  const theme=()=>local.get('theme','dark')==='light'?'light':'dark';
  function apply(mode){
   document.documentElement.dataset.theme=mode;
-  window.ipc?.postMessage('theme:'+mode);
+  window.__TAURI__.core.invoke('title_theme',{light:mode==='light'}).catch(console.error);
   box?.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)))
  }
  function init(){
@@ -37,6 +37,12 @@ const settings=(()=>{
      <button type="button" data-mode="dark"><span aria-hidden="true">☾</span> Dark</button><button type="button" data-mode="light"><span aria-hidden="true">☀</span> Light</button>
     </div>
    </div>
+   ${first?'':`<div class="prefGroup updateGroup">
+    <div><label><input id="updateAuto" type="checkbox"> Automatic updates</label>
+     <p>Check GitHub at startup and download new releases. You choose when to restart.</p>
+     <p id="updateStatus" role="status"></p></div>
+    <button id="updateAction" type="button">Check now</button>
+   </div>`}
    <p class="prefNote">${first?'The guide works on its own. Connect your game for dialogue, voices, artwork and films.':'Saving the folder reloads the guide. Your bookmarks stay on this computer.'} The companion only reads game files.</p>
    <div class="prefActions">
     <button type="button" id="skipFolder">${first?'Use guide only':APP.path?'Disconnect folder':'Close'}</button>
@@ -47,28 +53,30 @@ const settings=(()=>{
   if(first&&!APP.path&&APP.hint)$('folderInfo').textContent='Check this folder or browse for another installation.';
   box.querySelector('.prefClose')?.addEventListener('click',()=>box.close());
   box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{local.set('theme',b.dataset.mode);apply(b.dataset.mode)});
-  $('browseFolder').onclick=()=>send('folder:browse','Choosing a folder…');
-  $('skipFolder').onclick=()=>!first&&!APP.path?box.close():send('folder:save:','Opening guide…');
+  $('browseFolder').onclick=()=>send(null,'Choosing a folder…');
+  $('skipFolder').onclick=()=>!first&&!APP.path?box.close():send('','Opening guide…');
   $('setup').onsubmit=e=>{
    e.preventDefault();
    const path=$('gamePath').value.trim().replace(/^"|"$/g,'').trim();
    if(!path){result(null,'Enter a game path or choose Browse.');$('gamePath').focus();return}
-   send('folder:save:'+path,'Checking your game files…')
+   send(path,'Checking your game files…')
   };
   $('gamePath').oninput=()=>{$('folderInfo').textContent=''};
-  apply(theme());box.showModal();
+  apply(theme());box.showModal();updates.options();
   (current?box.querySelector('.prefSave'):$('browseFolder')).focus()
  }
  function setBusy(on){
   busy=on;
   box.querySelectorAll('button,input').forEach(el=>el.disabled=on)
  }
- function send(command,status){
+ async function send(path,status){
   if(busy)return;
   setBusy(true);
   $('folderInfo').className='';$('folderInfo').textContent=status;
-  if(window.ipc)window.ipc.postMessage(command);
-  else result(null,'Open the Windows app to connect a game folder.')
+  try{
+   if(path===null)result(await window.__TAURI__.core.invoke('choose_folder'));
+   else {await window.__TAURI__.core.invoke('save_folder',{path});location.reload()}
+  }catch(e){result(null,String(e))}
  }
  function result(path,error){
   setBusy(false);

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Dark Earth Companion",
+  "identifier": "io.github.arkhanlight.dark-earth-companion",
+  "build": {
+    "frontendDist": []
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/sun.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEExOTZEMTNDRDE2N0NEMDUKUldRRnpXZlJQTkdXb1RYWERvRW5YbEwvY0hsc1dJVzRneDI1cGJ4My83RXhwUzBua3l4Tklsd0kK",
+      "endpoints": [
+        "https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
+    }
+  }
+}

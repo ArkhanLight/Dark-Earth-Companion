@@ -3,7 +3,14 @@ use serde_json::{Value as V, json};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::PathBuf;
 
-pub const DATA: &str = include_str!("../data/guide.json");
+pub fn guide_data() -> V {
+    let bytes = miniz_oxide::inflate::decompress_to_vec_zlib(include_bytes!(concat!(
+        env!("OUT_DIR"),
+        "/guide.z"
+    )))
+    .expect("Invalid embedded guide");
+    serde_json::from_slice(&bytes).expect("Invalid guide JSON")
+}
 const SUBJECTS: &str = include_str!("../data/subjects.txt");
 
 struct Document {
@@ -298,7 +305,7 @@ mod tests {
     use super::*;
     #[test]
     fn complete_graph_and_lookup() {
-        let c = Catalog::load(&serde_json::from_str(DATA).unwrap());
+        let c = Catalog::load(&guide_data());
         assert_eq!(c.graph.len(), 98);
         assert_eq!(c.links.len(), 198);
         assert_eq!(c.graph.iter().map(Vec::len).sum::<usize>(), 396);

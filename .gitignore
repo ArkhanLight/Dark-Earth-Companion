@@ -24,3 +24,9 @@ settings.json
 .vscode/
 Thumbs.db
 Desktop.ini
+/gen/schemas/
+*.key
+*.dpapi
+*.sig
+/release/
+/tools/node_modules/

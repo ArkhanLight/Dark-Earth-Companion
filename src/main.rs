@@ -5,171 +5,163 @@ mod catalog;
 mod film;
 mod gallery;
 mod install;
+mod updates;
 
-use std::{
-    sync::{Arc, RwLock},
-    time::{Duration, Instant},
+use std::{sync::RwLock, time::Duration};
+use tauri::{
+    AppHandle, Manager, State, Theme, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    async_runtime, webview::NewWindowResponse, window::Color,
 };
-use tao::{
-    dpi::LogicalSize,
-    event::{Event, WindowEvent},
-    event_loop::{ControlFlow, EventLoopBuilder},
-    window::{Icon, Theme, WindowBuilder},
-};
-use wry::{NewWindowResponse, WebContext, WebViewBuilder};
 
-enum Command {
-    OnTop(bool),
-    Check(i32),
-    Pick,
-    Picked(Result<Option<String>, String>),
-    Save(String),
-    Loaded(Result<Box<assets::Library>, String>),
-    Theme(Theme),
+struct Companion {
+    library: RwLock<assets::Library>,
+    changing: async_runtime::Mutex<()>,
+    check: bool,
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let check = std::env::args().any(|a| a == "--check");
+impl Companion {
+    fn editable(&self) -> Result<(), String> {
+        if self.check {
+            Err("Unavailable during self-test.".into())
+        } else {
+            Ok(())
+        }
+    }
+}
+
+#[tauri::command]
+fn pin_window(window: WebviewWindow, pinned: bool) -> tauri::Result<()> {
+    window.set_always_on_top(pinned)
+}
+
+#[tauri::command]
+fn title_theme(window: WebviewWindow, light: bool) -> tauri::Result<()> {
+    window.set_theme(Some(if light { Theme::Light } else { Theme::Dark }))
+}
+
+#[tauri::command]
+async fn choose_folder(state: State<'_, Companion>) -> Result<Option<String>, String> {
+    state.editable()?;
+    let _guard = state
+        .changing
+        .try_lock()
+        .map_err(|_| "Folder change in progress.")?;
+    async_runtime::spawn_blocking(install::choose)
+        .await
+        .map_err(|_| "Could not open the folder picker.")?
+}
+
+#[tauri::command]
+async fn save_folder(path: String, state: State<'_, Companion>) -> Result<(), String> {
+    state.editable()?;
+    let _guard = state
+        .changing
+        .try_lock()
+        .map_err(|_| "Folder change in progress.")?;
+    let next = async_runtime::spawn_blocking(move || {
+        install::save(&path).map(|p| assets::Library::from_folder(p, false, String::new(), false))
+    })
+    .await
+    .map_err(|_| "Could not load the game folder.")??;
+    *state
+        .library
+        .write()
+        .map_err(|_| "Could not refresh the game library.")? = next;
+    Ok(())
+}
+
+#[tauri::command]
+fn finish_check(app: AppHandle, state: State<'_, Companion>, ok: bool) {
+    if state.check {
+        app.exit(if ok { 0 } else { 3 });
+    }
+}
+
+fn local_page(url: &url::Url) -> bool {
+    matches!(
+        url.as_str(),
+        "sparta://localhost/" | "sparta://localhost" | "http://sparta.localhost/" | "about:blank"
+    )
+}
+
+fn main() -> tauri::Result<()> {
+    let check = std::env::args_os().any(|a| a == "--check");
     let library = assets::Library::new(check);
     let links = library.catalog.references.clone();
-    let library = Arc::new(RwLock::new(library));
-    let source = library.clone();
-    let event_loop = EventLoopBuilder::<Command>::with_user_event().build();
-    let proxy = event_loop.create_proxy();
-    let mon = event_loop.primary_monitor();
-    let (width, height) = mon
-        .map(|m| {
-            let dims = m.size().to_logical::<f64>(m.scale_factor());
-            (
-                (dims.width - 68.).clamp(580., 1430.),
-                (dims.height - 105.).clamp(490., 935.),
-            )
+    tauri::Builder::default()
+        .manage(Companion {
+            library: RwLock::new(library),
+            changing: Default::default(),
+            check,
         })
-        .unwrap_or((1280., 820.));
-    let icon = Icon::from_rgba(
-        include_bytes!(concat!(env!("OUT_DIR"), "/sun.rgba")).to_vec(),
-        64,
-        64,
-    )?;
-    let window = WindowBuilder::new()
-        .with_title("Dark Earth  •  Companion  —  Playthrough preview")
-        .with_inner_size(LogicalSize::new(width, height))
-        .with_min_inner_size(LogicalSize::new(480., 440.))
-        .with_theme(Some(Theme::Dark))
-        .with_window_icon(Some(icon))
-        .with_visible(!check)
-        .build(&event_loop)?;
-    let mut dir = install::home();
-    let worker = proxy.clone();
-    dir.push(if check { "WebView-Test" } else { "WebView" });
-    let mut context = WebContext::new(Some(dir));
-    let webview = WebViewBuilder::new_with_web_context(&mut context)
-        .with_background_color((11, 28, 33, 255))
-        .with_asynchronous_custom_protocol("sparta".into(), move |_, r, responder| {
-            if r.uri().path().starts_with("/films/") {
-                let source = source.clone();
-                std::thread::spawn(move || responder.respond(source.read().unwrap().serve(&r)));
-            } else {
-                responder.respond(source.read().unwrap().serve(&r))
-            }
-        })
-        .with_navigation_handler(|s| {
-            matches!(
-                s.as_str(),
-                "sparta://localhost/"
-                    | "sparta://localhost"
-                    | "http://sparta.localhost/"
-                    | "https://sparta.localhost/"
-                    | "about:blank"
-            )
-        })
-        .with_new_window_req_handler(move |s, _| {
-            if links.contains(&s) {
-                let _ = webbrowser::open(&s);
-            }
-            NewWindowResponse::Deny
-        })
-        .with_ipc_handler(move |req| {
-            let cmd = match req.body().as_str() {
-                "top:on" => Command::OnTop(true),
-                "top:off" => Command::OnTop(false),
-                "check:ok" if check => Command::Check(0),
-                "check:failed" if check => Command::Check(3),
-                "theme:light" => Command::Theme(Theme::Light),
-                "theme:dark" => Command::Theme(Theme::Dark),
-                "folder:browse" if !check => Command::Pick,
-                msg if !check && msg.starts_with("folder:save:") => Command::Save(msg[12..].into()),
-                _ => return,
+        .manage(updates::Pending::default())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            pin_window,
+            title_theme,
+            choose_folder,
+            save_folder,
+            finish_check,
+            updates::check_update,
+            updates::download_update,
+            updates::restart_updated,
+        ])
+        // Keep the 1.0 origin so bookmarks and theme preferences survive an upgrade.
+        .register_asynchronous_uri_scheme_protocol("sparta", |ctx, req, responder| {
+            let app = ctx.app_handle().clone();
+            let film = req.uri().path().starts_with("/films/");
+            let serve = move || {
+                let state = app.state::<Companion>();
+                let response = state.library.read().unwrap().serve(&req);
+                responder.respond(response);
             };
-            let _ = proxy.send_event(cmd);
+            if film {
+                async_runtime::spawn_blocking(serve);
+            } else {
+                serve();
+            }
         })
-        .with_url("sparta://localhost/")
-        .build(&window)?;
-    let timeout = Instant::now() + Duration::from_secs(30);
-    let mut busy = false;
-    event_loop.run(move |event, _, flow| {
-        *flow = if check {
-            ControlFlow::WaitUntil(timeout)
-        } else {
-            ControlFlow::Wait
-        };
-        if check && Instant::now() >= timeout {
-            *flow = ControlFlow::ExitWithCode(4);
-            return;
-        }
-        match event {
-            Event::WindowEvent {
-                event: WindowEvent::CloseRequested,
-                ..
-            } => *flow = ControlFlow::Exit,
-            Event::UserEvent(Command::Theme(theme)) => window.set_theme(Some(theme)),
-            Event::UserEvent(Command::Pick) if !busy => {
-                busy = true;
-                let tx = worker.clone();
-                std::thread::spawn(move || {
-                    let _ = tx.send_event(Command::Picked(install::choose()));
-                });
-            }
-            Event::UserEvent(Command::Picked(result)) => {
-                busy = false;
-                let (path, error) = match result {
-                    Ok(p) => (p, None),
-                    Err(e) => (None, Some(e)),
-                };
-                let _ = webview.evaluate_script(&format!(
-                    "settings.result({},{})",
-                    serde_json::json!(path),
-                    serde_json::json!(error)
-                ));
-            }
-            Event::UserEvent(Command::Save(path)) if !busy => {
-                busy = true;
-                let tx = worker.clone();
-                std::thread::spawn(move || {
-                    let loaded = install::save(&path).map(|p| {
-                        Box::new(assets::Library::from_folder(p, false, String::new(), false))
-                    });
-                    let _ = tx.send_event(Command::Loaded(loaded));
-                });
-            }
-            Event::UserEvent(Command::Loaded(result)) => {
-                busy = false;
-                match result {
-                    Ok(next) => {
-                        *library.write().unwrap() = *next;
-                        let _ = webview.evaluate_script("location.reload()");
-                    }
-                    Err(e) => {
-                        let _ = webview.evaluate_script(&format!(
-                            "settings.result(null,{})",
-                            serde_json::json!(e)
-                        ));
-                    }
+        .setup(move |app| {
+            let (width, height) = app
+                .primary_monitor()?
+                .map(|m| {
+                    let dims = m.size().to_logical::<f64>(m.scale_factor());
+                    (
+                        (dims.width - 68.).clamp(580., 1430.),
+                        (dims.height - 105.).clamp(490., 935.),
+                    )
+                })
+                .unwrap_or((1280., 820.));
+            let dir = install::home().join(if check { "WebView-Test" } else { "WebView" });
+            WebviewWindowBuilder::new(
+                app,
+                "main",
+                WebviewUrl::CustomProtocol("sparta://localhost/".parse()?),
+            )
+            .title("Dark Earth  •  Companion")
+            .inner_size(width, height)
+            .min_inner_size(480., 440.)
+            .visible(!check)
+            .theme(Some(Theme::Dark))
+            .background_color(Color(11, 28, 33, 255))
+            .data_directory(dir)
+            .disable_drag_drop_handler()
+            .on_navigation(local_page)
+            .on_new_window(move |url, _| {
+                if links.iter().any(|link| link == url.as_str()) {
+                    let _ = webbrowser::open(url.as_str());
                 }
+                NewWindowResponse::Deny
+            })
+            .build()?;
+            if check {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_secs(30));
+                    handle.exit(4);
+                });
             }
-            Event::UserEvent(Command::OnTop(on)) => window.set_always_on_top(on),
-            Event::UserEvent(Command::Check(code)) => *flow = ControlFlow::ExitWithCode(code),
-            _ => {}
-        }
-    });
+            Ok(())
+        })
+        .run(tauri::generate_context!())
 }

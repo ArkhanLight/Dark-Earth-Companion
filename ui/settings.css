@@ -52,3 +52,18 @@ html[data-theme=light] .jrow .jupper{color:#254441}
 html[data-theme=light] :is(.prefHead,#hubHead,.top.row){color:var(--snow)}
 html[data-theme=light] .chip.active,html[data-theme=light] .action{background:#17665a;color:#fff}
 html[data-theme=light] a{color:#13625c}
+
+.updateGroup{display:flex;align-items:center;gap:17px;border-bottom:1px solid var(--rim)}
+.updateGroup>div{flex:1}
+.updateGroup label{display:flex;align-items:center;gap:8px;cursor:pointer}
+#updateAuto{width:16px;height:16px;accent-color:#287467;margin:0}
+#preferences #updateStatus{font-size:13px;font-weight:600;color:var(--jade)}
+#updateAction:disabled{opacity:.6;cursor:progress}
+#updateNotice{position:fixed;bottom:19px;right:20px;z-index:500;width:min(355px,92vw);padding:16px 18px;border:1px solid var(--rim);border-left:3px solid var(--brass);background:var(--pane);box-shadow:0 10px 38px #0005;border-radius:11px;color:var(--snow);font-size:15px}
+#updateNotice b{color:var(--brass)}
+#updateNotice p{margin:4px 0 11px;font-size:14px}
+#updateNotice div{display:flex;align-items:center;gap:12px}
+#updateNotice button{padding:5px 0;font-size:14px;color:var(--jade);font-weight:600}
+#updateNotice #applyUpdate{background:var(--jade);color:var(--ground);border-radius:6px;padding:7px 12px}
+#updateNotice button:hover{text-decoration:underline}
+@media(max-width:550px){.updateGroup{align-items:flex-start;flex-direction:column;gap:8px}}

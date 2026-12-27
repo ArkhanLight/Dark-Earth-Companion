@@ -80,7 +80,7 @@ function chromeInit(){
  resize();slim.addEventListener('change',resize);
  $('fold').onclick=()=>{if(slim.matches)document.body.classList.toggle('drawer');else local.set('slim',document.body.classList.toggle('slim'));window.dispatchEvent(new Event('resize'))};
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#railnav,#fold'))document.body.classList.remove('drawer')});
- $('onTop').onclick=()=>{let on=$('onTop').getAttribute('aria-pressed')!=='true';window.ipc?.postMessage('top:'+(on?'on':'off'));$('onTop').setAttribute('aria-pressed',String(on));$('onTop').title=on?'Turn off always on top':'Keep window on top'};
+ $('onTop').onclick=async()=>{let on=$('onTop').getAttribute('aria-pressed')!=='true';await window.__TAURI__.core.invoke('pin_window',{pinned:on});$('onTop').setAttribute('aria-pressed',String(on));$('onTop').title=on?'Turn off always on top':'Keep window on top'};
  hub.addEventListener('click',e=>{if(e.target===hub&&!settings.locked()){const r=hub.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hub.close()}});
  hub.addEventListener('close',()=>{serial++});
 }
@@ -276,7 +276,7 @@ async function nativeCheck(){
    if(!clip.duration)throw Error('duration');
    closePanel()
   }
-  window.ipc.postMessage('check:ok')
- }catch(e){window.ipc.postMessage('check:failed')}
+  await window.__TAURI__.core.invoke('finish_check',{ok:true})
+ }catch(e){console.error(e);await window.__TAURI__.core.invoke('finish_check',{ok:false})}
 }
-if(SELF_TEST)nativeCheck();
+if(SELF_TEST)nativeCheck();else updates.init();

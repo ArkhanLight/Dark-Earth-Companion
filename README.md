@@ -1,6 +1,4 @@
-# Dark Earth Companion · 1.1 local preview
-
-This branch adds an optional **My playthrough** log. See [Preview notes](PREVIEW.md) for a quick test and the limits of the rules. The download link below is for the public 1.0 release. The preview stores its data separately under `%LOCALAPPDATA%\Dark Earth Companion Preview`.
+# Dark Earth Companion · 1.1
 
 An unofficial Windows guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
 
@@ -16,7 +14,15 @@ An unofficial Windows guide to **Dark Earth** (1997), written for the English PC
 
 **Use guide only** opens the guide without a game installation. You can connect a folder later. Game text, voice recordings, cutscenes, portraits, models and room images come from your own copy. The app reads these files locally. It does not modify the game, load its executable or write to saves.
 
-### Expected layout for both discs
+## Updating the companion
+
+Moving from 1.0? Download 1.1 once and run it. The app keeps your 1.0 folder, bookmarks and theme on the same Windows account. The separate playthrough preview keeps its own data. To use that profile, start the app with `--preview-profile`.
+
+From 1.1 onward, the app checks this repository’s latest stable release when you open the guide. It announces new versions, downloads them in the background and verifies the signature and version. Choose **Restart to update** when convenient. **Later** keeps the download in memory until you close the app. You can finish from **Options**. If you quit first, the app can download the update again next time.
+
+Keep the EXE in a folder you can write to. Only the companion restarts. The game stays open. Under **Options**, you can turn off automatic checks and downloads or use **Check now**. The update check contacts GitHub without a login. Your game folder, files, saves and playthrough stay on your PC. You can use the guide offline.
+
+## Game files
 
 ```text
 Dark Earth/
@@ -47,6 +53,10 @@ Keep the files from the second disc together under `Disk 2`. If a clip or room i
 
 The guide combines scene analysis, item and actor checks, observations from sample saves and walkthrough comparisons. See **Sources & limits** in the app. Reading order, related scenes and suggested routes are aids for exploring the branches. They cannot establish every earlier game state or predict an entire playthrough.
 
+## Track a playthrough
+
+Choose **Track my choices** to record actions as you play. The guide explains when something you recorded changes a reaction or closes a route. Locations, characters and Path explorer share one log. Tracking is optional and manual. See [My playthrough](PLAYTHROUGH.md) for a worked example and the limits of these rules.
+
 ## Build from source
 
 Use stable Rust for Windows x64 with the MSVC C++ build tools, Windows SDK and WebView2 Runtime. No game files are required to compile.
@@ -58,7 +68,9 @@ cargo build --locked --release
 
 Run `target\release\dark-earth-companion.exe`. To include local media checks, set `DARK_EARTH_DIR` to your game folder before running the tests. The executable also has a hidden `--check` smoke test which uses a separate WebView profile and exits with code zero on success.
 
-The `src` folder contains the Rust host, search index and read-only media decoders. The `ui` folder contains the desktop interface. The `data` folder contains the guide, script references and action-to-reaction links. The repository and Windows download omit the original game media, dialogue transcripts and save files.
+The `src` folder contains the Tauri 2 Rust host, search index and read-only media decoders. The `ui` folder contains the desktop interface. The `data` folder contains the guide, script references and action-to-reaction links. The repository and Windows download omit the original game media, dialogue transcripts and save files.
+
+See [Publishing a release](docs/releasing.md) for maintainer-only signing and publishing instructions.
 
 ## Credits
 

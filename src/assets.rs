@@ -1,10 +1,10 @@
 use crate::{
-    catalog::{Catalog, DATA},
+    catalog::{Catalog, guide_data},
     film, gallery, install,
 };
 use serde_json::Value;
 use std::{borrow::Cow, collections::HashMap, path::PathBuf};
-use wry::http::{Request, Response};
+use tauri::http::{Request, Response};
 
 const FILM_INDEX: &str = include_str!("../data/films.json");
 const CAMERAS: &str = include_str!("../data/cameras.json");
@@ -21,50 +21,6 @@ pub struct Library {
     pub check: bool,
 }
 type Reply = Response<Cow<'static, [u8]>>;
-const CSS: &str = concat!(
-    include_str!("../ui/base.css"),
-    "\n",
-    include_str!("../ui/brain.css"),
-    "\n",
-    include_str!("../ui/deep.css"),
-    "\n",
-    include_str!("../ui/more.css"),
-    "\n",
-    include_str!("../ui/paths.css"),
-    "\n",
-    include_str!("../ui/desktop.css"),
-    "\n",
-    include_str!("../ui/gallery.css"),
-    "\n",
-    include_str!("../ui/films.css"),
-    "\n",
-    include_str!("../ui/settings.css"),
-    "\n",
-    include_str!("../ui/playthrough.css")
-);
-const JS: &str = concat!(
-    include_str!("../ui/app.js"),
-    "\n",
-    include_str!("../ui/brain.js"),
-    "\n",
-    include_str!("../ui/deep.js"),
-    "\n",
-    include_str!("../ui/more.js"),
-    "\n",
-    include_str!("../ui/gallery.js"),
-    "\n",
-    include_str!("../ui/films.js"),
-    "\n",
-    include_str!("../ui/paths.js"),
-    "\n",
-    include_str!("../ui/settings.js"),
-    "\n",
-    include_str!("../ui/play-rules.js"),
-    "\n",
-    include_str!("../ui/playthrough.js"),
-    "\n",
-    include_str!("../ui/desktop.js")
-);
 fn reply(status: u16, mime: &'static str, data: Vec<u8>) -> Reply {
     Response::builder()
         .status(status)
@@ -138,7 +94,7 @@ impl Library {
         Self::from_folder(root, first, hint, check)
     }
     pub fn from_folder(root: Option<PathBuf>, first: bool, hint: String, check: bool) -> Self {
-        let mut guide: Value = serde_json::from_str(DATA).unwrap();
+        let mut guide: Value = guide_data();
         guide["reactions"] = serde_json::from_str(include_str!("../data/reactions.json")).unwrap();
         let mut films: Value = serde_json::from_str(FILM_INDEX).unwrap();
         let mut cameras = serde_json::json!({});
@@ -203,13 +159,25 @@ impl Library {
             return reply(200, "text/html; charset=utf-8", self.html().into_bytes());
         }
         if path == "/style.css" {
-            return reply(200, "text/css; charset=utf-8", CSS.as_bytes().to_vec());
+            return reply(
+                200,
+                "text/css; charset=utf-8",
+                miniz_oxide::inflate::decompress_to_vec_zlib(include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/css.z"
+                )))
+                .expect("Invalid embedded CSS"),
+            );
         }
         if path == "/desktop.js" {
             return reply(
                 200,
                 "text/javascript; charset=utf-8",
-                JS.as_bytes().to_vec(),
+                miniz_oxide::inflate::decompress_to_vec_zlib(include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/js.z"
+                )))
+                .expect("Invalid embedded JS"),
             );
         }
         if let Some(name) = path.strip_prefix("/gallery/") {
@@ -297,7 +265,7 @@ mod tests {
         assert!(app.media.is_empty());
         assert_eq!(app.options["first"], true);
         assert!(app.html().contains("Connect your game"));
-        assert!(!DATA.contains("data:image/"));
+        assert!(!guide_data().to_string().contains("data:image/"));
         assert!(
             app.films
                 .as_object()
