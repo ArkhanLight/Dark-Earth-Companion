@@ -9,8 +9,9 @@ The game sets an attack signal (`V14`) from Arkhan’s current action. Several o
 An attack can reach a handler before the player sees damage. Distance, the selected target, Arkhan’s form, ongoing combat and the character’s current activity can all matter. Counting key presses will therefore give unreliable results.
 
 - Log one **Hit**, **Miss** or **Unsure** per swing. The suggested reaction assumes the unconfirmed swings registered. Checking a response gives the guide a new point of reference.
-- **Saw this** records a reaction independently. A single reaction can contain several lines. The same line can have multiple triggers.
-- **Draw**, **Sheathe**, **Leave** and **Return** keep the order of your actions. Watch for a reply or other change before assuming that someone has forgiven you.
+- **Saw this** marks a reaction once. Choose **✓ Seen** to remove it. A single reaction can contain several lines. The same line can have multiple triggers.
+- **Reset attempts** clears hits, misses and uncertain swings for this counter. It leaves observed reactions in place. Undo restores those swings in their original order.
+- **Draw**, **Sheathe**, **Leave area** and **Return to area** keep the order of your actions. Watch for a reply or other change before assuming that someone has forgiven you.
 - A fight never establishes a death in the playthrough log. Use the separate outcome checks.
 
 ## Examples to compare
@@ -31,6 +32,6 @@ Open an encounter in Path explorer. With the game connected, play a line and fol
 
 ## Coverage
 
-Version 1.2.0 contains 37 authored encounters and 122 response entries. They reference 154 distinct dialogue IDs. Other scenes still use the standard guide and evidence viewer. The counts describe coverage of the guide, not every possible action in the game. The branches come from script inspection. They have not all been reproduced in live play.
+Version 1.2.1 contains 37 authored encounters and 122 response entries. They reference 154 distinct dialogue IDs. Other scenes still use the standard guide and evidence viewer. The counts describe coverage of the guide, not every possible action in the game. The branches come from script inspection. They have not all been reproduced in live play.
 
 The app’s built-in checks validate the references, journal entries and representative branch changes. Those checks cannot prove a particular game state is reachable.

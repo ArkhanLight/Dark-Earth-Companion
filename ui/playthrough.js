@@ -42,12 +42,15 @@ const playthrough=(()=>{
   }
   return {facts,done,status,history}
  }
+ function restoreIds(ids){
+  return encounters.uniqueResponses(uniq(ids.filter(id=>record(id))))
+ }
  function init(){
   try{
    const stored=JSON.parse(localStorage.getItem(key));
    if(stored?.runs?.[stored.run]&&stored.runs.every(r=>Array.isArray(r.ids)&&Array.isArray(r.undo)&&Array.isArray(r.redo))){
     db=stored;
-    for(const r of db.runs)r.ids=uniq(r.ids.filter(id=>record(id)))
+    for(const r of db.runs)r.ids=restoreIds(r.ids)
    }
   }catch{feedback='Could not read the previous log.'}
   state=evaluate(run().ids);
@@ -59,15 +62,26 @@ const playthrough=(()=>{
    const button=e.target.closest('[data-enc-code]');
    if(!db.active||!button||button.disabled)return;
    const key=button.closest('[data-encounter]').dataset.encounter;
-   toggle(encounters.nextId(run().ids,key,button.dataset.encCode))
+   const code=button.dataset.encCode,profile=D.combat[key];
+   if(code==='reset'){
+    const ids=encounters.withoutAttempts(run().ids,key);
+    if(ids.length!==run().ids.length)commit(ids,'Attempts reset · '+profile.name,profile.group);
+    return
+   }
+   if(code==='undo'){
+    if(state.resetGroup===profile.group)step();
+    return
+   }
+   toggle(encounters.toggleId(run().ids,key,code))
   });
   document.addEventListener('change',e=>{
    const id=e.target.dataset.logId;
    if(id)toggle(id)
   })
  }
- function persist(){
+ function persist(resetGroup){
   state=evaluate(run().ids);
+  state.resetGroup=resetGroup;
   try{localStorage.setItem(key,JSON.stringify(db))}
   catch{feedback='Storage is full. Changes apply only in this window.'}
   refresh()
@@ -76,18 +90,22 @@ const playthrough=(()=>{
   if(!db.active||!record(id))return;
   const r=run(),done=state.done.has(id);
   if(!done&&(state.status.get(id)?.type==='locked'||state.facts.has(id)))return;
-  r.undo.push([...r.ids]);r.undo=r.undo.slice(-100);r.redo=[];
-  r.ids=done?r.ids.filter(k=>k!==id):[...r.ids,id];
-  const next=evaluate(r.ids);
+  commit(done?r.ids.filter(k=>k!==id):[...r.ids,id],(done?'Removed · ':'Recorded · ')+record(id).label)
+ }
+ function commit(ids,message,resetGroup){
+  const r=run();
+  r.undo.push(r.ids);r.undo=r.undo.slice(-100);r.redo=[];
+  r.ids=ids;
+  const next=evaluate(ids);
   const affected=new Set([...state.status.keys(),...next.status.keys()]);
   const count=[...affected].filter(k=>!next.done.has(k)&&!next.facts.has(k)&&state.status.get(k)?.reason!==next.status.get(k)?.reason).length;
-  feedback=(done?'Removed · ':'Recorded · ')+record(id).label+(count?'  ·  '+count+' '+(count===1?'change':'changes'):'');
-  persist()
+  feedback=message+(count?'  ·  '+count+' '+(count===1?'change':'changes'):'');
+  persist(resetGroup)
  }
  function step(redo=false){
   const r=run(),from=redo?r.redo:r.undo,to=redo?r.undo:r.redo;
   if(!from.length)return;
-  to.push(r.ids);r.ids=from.pop().filter(id=>record(id));
+  to.push(r.ids);r.ids=restoreIds(from.pop());
   feedback=redo?'Last change restored.':'Last change undone.';
   persist()
  }

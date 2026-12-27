@@ -18,7 +18,11 @@
 .encBar,.encCount,.encHead,.encCue,.encLinks{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
 .encCount b,.encAdvice{color:var(--brass)}
 .encAdvice{margin-bottom:5px;font-weight:550}
-.encCount span:last-child:not(:nth-child(2)){flex-basis:100%}
+.encCount{row-gap:3px}
+.encCount span{flex-basis:100%}
+.encReset{margin-left:auto;color:var(--jade);font:600 12.5px/1.45 'Segoe UI',sans-serif;padding:3px 0}
+.encReset:hover:enabled{text-decoration:underline;text-underline-offset:3px}
+.encReset:disabled{color:var(--fog);opacity:.65;cursor:default}
 .encBar{gap:6px;margin:9px 0}
 .encBar button{flex:auto}
 .encBar button,.encSaw{color:var(--jade);border:1px solid var(--rim);border-radius:6px;font:600 12.5px/1.38 'Segoe UI',sans-serif;padding:5px 9px}

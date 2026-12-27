@@ -59,11 +59,25 @@ html[data-theme=light] a{color:#13625c}
 #updateAuto{width:16px;height:16px;accent-color:#287467;margin:0}
 #preferences #updateStatus{font-size:13px;font-weight:600;color:var(--jade)}
 #updateAction:disabled{opacity:.6;cursor:progress}
-#updateNotice{position:fixed;bottom:19px;right:20px;z-index:500;width:min(355px,92vw);padding:16px 18px;border:1px solid var(--rim);border-left:3px solid var(--brass);background:var(--pane);box-shadow:0 10px 38px #0005;border-radius:11px;color:var(--snow);font-size:15px}
-#updateNotice b{color:var(--brass)}
-#updateNotice p{margin:4px 0 11px;font-size:14px}
-#updateNotice div{display:flex;align-items:center;gap:12px}
-#updateNotice button{padding:5px 0;font-size:14px;color:var(--jade);font-weight:600}
-#updateNotice #applyUpdate{background:var(--jade);color:var(--ground);border-radius:6px;padding:7px 12px}
-#updateNotice button:hover{text-decoration:underline}
+/* A native modal keeps the guide and any underlying dialog inert. */
+#updateNotice{position:fixed;inset:0;margin:auto;width:min(420px,92vw);max-height:92vh;padding:24px 26px;border:1px solid var(--rim);border-radius:16px;background:var(--pane);box-shadow:0 22px 80px #0006;color:var(--snow);font:15px/1.5 "Segoe UI",sans-serif;overscroll-behavior:contain}
+#updateNotice::backdrop{background:light-dark(#19353255,#031011a8);backdrop-filter:blur(6px)}
+#updateNotice [hidden]{display:none}
+#updateNotice .updateHead,#updateButtons,#updateTransfer{display:flex;align-items:center;gap:14px}
+#updateNotice .updateHead>span{display:flex;width:48px;color:var(--brass);flex:none}
+#updateNotice .updateHead svg{width:100%;height:auto}
+#updateBuild{color:var(--brass);font-size:11px;letter-spacing:1.35px;text-transform:uppercase;font-weight:650}
+#updateTitle{font:normal 27px/1.2 Georgia,serif;color:var(--snow);margin:3px 0 0;outline:none}
+#updateMessage{font:15px/1.5 "Segoe UI",sans-serif;color:var(--fog);margin:18px 0 20px;overflow-wrap:anywhere}
+#updateButtons{justify-content:flex-end;gap:10px}
+#updateNotice button{border:1px solid var(--rim);border-radius:7px;padding:8px 14px;font:600 14px/1.4 "Segoe UI",sans-serif;color:var(--jade)}
+#updateNotice #applyUpdate{background:var(--jade);border-color:var(--jade);color:var(--ground)}
+#updateNotice button:hover{border-color:var(--jade);text-decoration:underline;text-underline-offset:3px}
+#updateTransfer{min-height:28px;gap:10px}
+#updateMeter{appearance:none;flex:1;min-width:0;height:7px;overflow:hidden;border:0;border-radius:6px;accent-color:var(--jade)}
+#updateMeter::-webkit-progress-bar{background:var(--rim)}
+#updateMeter::-webkit-progress-value{background:var(--jade);border-radius:6px}
+#updateMeter:indeterminate{appearance:auto}
+#updateAmount{color:var(--jade);font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}
+#updateAmount:empty{display:none}
 @media(max-width:550px){.updateGroup{align-items:flex-start;flex-direction:column;gap:8px}}

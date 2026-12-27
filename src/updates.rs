@@ -89,14 +89,34 @@ pub async fn check_update(
 }
 
 #[tauri::command]
-pub async fn download_update(pending: State<'_, Pending>) -> Result<(), String> {
+pub async fn download_update(
+    pending: State<'_, Pending>,
+    progress: tauri::ipc::Channel<(u64, Option<u64>)>,
+) -> Result<(), String> {
     let mut slot = pending.0.lock().await;
     let Some(package) = slot.as_mut() else {
         return Err(CHECK_FAILED.into());
     };
     if package.verified.is_none() {
         // The plugin authenticates both the package bytes and announced version.
-        match package.release.download(|_, _| {}, || {}).await {
+        let mut received = 0u64;
+        let mut reported = 0u64;
+        let result = package
+            .release
+            .download(
+                |chunk, total| {
+                    received += chunk as u64;
+                    // Keep UI traffic bounded. Missing lengths use an indeterminate bar.
+                    if reported == 0 || received - reported >= 96 * 1024 || total == Some(received)
+                    {
+                        let _ = progress.send((received, total));
+                        reported = received;
+                    }
+                },
+                || {},
+            )
+            .await;
+        match result {
             Ok(bytes) if bytes.starts_with(b"MZ") => package.verified = Some(bytes),
             _ => {
                 *slot = None;

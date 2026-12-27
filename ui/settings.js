@@ -38,8 +38,8 @@ const settings=(()=>{
     </div>
    </div>
    ${first?'':`<div class="prefGroup updateGroup">
-    <div><label><input id="updateAuto" type="checkbox"> Automatic updates</label>
-     <p>Check GitHub at startup and download new releases. You choose when to restart.</p>
+    <div><label><input id="updateAuto" type="checkbox"> Check for updates at startup</label>
+     <p>You choose whether to download each update and when to restart.</p>
      <p id="updateStatus" role="status"></p></div>
     <button id="updateAction" type="button">Check now</button>
    </div>`}

@@ -1,13 +1,11 @@
-## Dark Earth Companion 1.2.0
+## Dark Earth Companion 1.2.1
 
-Open **Path explorer → Leaving the bedroom → Warnings & combat** to see why Kalhi can give the same warning twice and why a later attack can bring Phedoria into the room.
+- **Reset attempts** clears the current encounter’s hit, miss and unsure totals in one step. **Undo reset** restores them. Your reactions and visits stay recorded.
+- **Saw this** is now a toggle. Click **✓ Seen** to uncheck it. Older repeated clicks appear as one check.
+- **Leave area** changes to **Return to area** so you can record a visit without accidentally logging repeated returns.
+- A centered window offers **Update** and **Later**. Startup checks only read the release information. The download waits for you to choose **Update**. The guide stays blurred and inactive during download and verification. Choose when to restart.
 
-- Follow 37 encounters with 122 reactions and 154 dialogue references. Play the lines from your own copy of the game.
-- In **My playthrough**, record hits, misses, uncertain attempts, drawing or putting away a weapon, leaving and returning. Use **Saw this** to confirm the response. A swing alone never records a death.
-- See how returning to the forge affects Danrys and how attacking Lodar can change Arkhan’s story at the Wreck.
-- Open the same encounters from **Characters** or **Locations**. Existing checks carry over without adding guesses about previous swings.
-
-The guide interprets game scripts. Some combinations remain unconfirmed in play. Tracking is manual and stays on your PC. The companion does not attach to the game or modify saves.
+The new update window is part of 1.2.1. You’ll see it when downloading the next update from this version.
 
 **Windows x64** · Choose **Dark-Earth-Companion.exe** under **Assets**. WebView2 is required. No GitHub login is needed. The guide also works without game files. For dialogue, recordings and visuals, connect your English PC 1.1 installation with both discs in **Options**.
 

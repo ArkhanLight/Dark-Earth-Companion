@@ -7,9 +7,10 @@ Choose the game folder on first launch or use guide only. Your log is local and 
 Open **Leaving the bedroom → Warnings & combat · Kalhi in the bedroom**. You can read the entire sequence without switching on tracking.
 
 1. Choose **Track my choices → Start tracking**. If you aim a weapon at Kalhi and hear her warning, record **Draw** and use **Saw this** next to **Target her with a weapon**. The attempt total stays at zero.
-2. Use **+ Hit**, **+ Miss** or **+ Unsure** once per swing. The guide shows what to look for if the attack registered. A miss can still provoke a reaction. Choose **Saw this** beside the matching response. This confirms a reaction without adding a swing.
+2. Use **+ Hit**, **+ Miss** or **+ Unsure** once per swing. The guide shows what to look for if the attack registered. A miss can still provoke a reaction. Choose **Saw this** beside the matching response. This confirms a reaction without adding a swing. Select **✓ Seen** to uncheck it. Repeated observations from 1.2.0 appear as a single check.
 3. After the first registered attack, Kalhi can protest repeatedly if you are unarmed and she is standing. A further attack with a qualifying weapon can lead to her cry for help. Phedoria’s intervention can then play through to Arkhan’s death without another swing.
-4. **Sheathe**, **Leave** and **Return** record your actions. The script can remember a warning after you back off. Use the actual reply to identify the branch. If you load a save, undo the later events or switch runs.
+4. Choose **Leave area** when you walk out in the game. The button then changes to **Return to area**. Use it when you come back. Returning and sheathing can prompt replies, but neither resets your attempt log.
+5. Use **Reset attempts** beside the total to clear hits, misses and uncertain attempts in the current run for this encounter. Reactions, weapon actions and visits stay recorded. Kalhi’s escort, disguise and forge share an attempt count. Her bedroom count is independent. **Undo reset** restores all cleared swings in one click. If you reload a save, use Undo or switch runs to rewind other decisions.
 
 Older checkmarks carry over without adding hits. A log entry can be removed from **My playthrough**. Looking at a response or playing its audio never records it.
 

@@ -4,7 +4,7 @@
 const encounters=(()=>{
  const profiles=D.combat,entries=Object.entries(profiles);
  const scene=p=>Number(p.slot.split('.')[0]);
- const actions={hit:'Hit',miss:'Missed',try:'Unsure',draw:'Drew weapon',stow:'Put away',leave:'Left',return:'Returned'};
+ const actions={hit:'Hit',miss:'Missed',try:'Unsure',draw:'Drew weapon',stow:'Put away',leave:'Left area',return:'Returned to area'};
  const byCue=new Map(),byScene=new Map();
  for(const [key,p] of entries){
   if(!byScene.has(scene(p)))byScene.set(scene(p),new Set());
@@ -35,7 +35,31 @@ const encounters=(()=>{
   const action=step?'Saw “'+step.title+'”':code==='try'?'Attempted attack · contact unclear':actions[code];
   return {id,key,code,seq:+seq,p,step,label:p.name+' · '+action,scene:scene(p),kind:'event'}
  }
- function nextId(ids,key,code){
+ const isSwing=code=>['hit','miss','try'].includes(code);
+ // Version 1.2.0 appended a new ID on every click, including repeated
+ // observations. Keep the latest one so the last confirmed branch still wins.
+ function uniqueResponses(ids){
+  const latest=new Map();
+  for(const id of ids){
+   const e=event(id);
+   if(e?.step)latest.set(e.key+':'+e.code,id)
+  }
+  const keep=new Set(latest.values());
+  return ids.filter(id=>keep.has(id)||!event(id)?.step)
+ }
+ function withoutAttempts(ids,key){
+  const group=profiles[key].group;
+  return ids.filter(id=>{
+   const e=event(id);
+   return e?.p.group!==group||!isSwing(e.code)
+  })
+ }
+ function toggleId(ids,key,code){
+  const existing=ids.find(id=>{
+   const e=event(id);
+   return e?.step&&e.key===key&&e.code===code
+  });
+  if(existing)return existing;
   const next=ids.reduce((m,id)=>Math.max(m,event(id)?.seq||0),0)+1;
   return 'e:'+key+':'+code+':'+next
  }
@@ -104,6 +128,7 @@ const encounters=(()=>{
   const count=code=>all.filter(e=>e.code===code).length;
   const hits=count('hit'),misses=count('miss'),unclear=count('try'),tries=hits+misses+unclear;
   const last=all.at(-1),observed=all.filter(e=>e.step);
+  const away=all.findLast(e=>e.key===key&&['leave','return'].includes(e.code))?.code==='leave';
   // A return to a living Danrys can set the escort counter to two.
   // Threats in the cabaret can spend Delia’s warning without a swing.
   const relevant=e=>e.p.group===p.group&&e.step?.stage&&e.step.stage!=='aim';
@@ -113,9 +138,9 @@ const encounters=(()=>{
   const inherited=progress&&carried(progress);
   const stage=inherited?(key==='delia'?'1':'2'):progress?.step.stage;
   const weapon=all.findLast(e=>['draw','stow'].includes(e.code))?.code;
-  const swing=all.findLastIndex(e=>['hit','miss','try'].includes(e.code));
+  const swing=all.findLastIndex(e=>isSwing(e.code));
   const whenAttacking=all.slice(0,swing).findLast(e=>['draw','stow'].includes(e.code))?.code;
-  const since=events.slice(progress?events.indexOf(progress)+1:0).filter(e=>e.p.group===p.group&&['hit','miss','try'].includes(e.code)).length;
+  const since=events.slice(progress?events.indexOf(progress)+1:0).filter(e=>e.p.group===p.group&&isSwing(e.code)).length;
   const has=c=>p.steps.some(s=>s.code===c);
   let advice='';
   if(stage==='end')advice='Game over observed. If you reload a save, undo the events after that save or switch runs.';
@@ -128,12 +153,12 @@ const encounters=(()=>{
   else if(key==='phedoria'&&observed.some(e=>e.step.stage==='aim'))advice='Another aimed threat can be lethal. The ordinary attack count is separate.';
   else if(stage==='2'&&has('third'))advice='Two warnings confirmed. The next registered attack can start a fight.';
   else if(stage==='1'&&has('second'))advice='Check the repeat response on the next registered attack.';
-  else if(since&&has('first')&&['hit','miss','try'].includes(last?.code))advice='Check the reaction you saw below. An attempt can register without damage.';
+  else if(since&&has('first')&&isSwing(last?.code))advice='Check the reaction you saw below. An attempt can register without damage.';
   else if(last?.code==='draw'&&has('stow'))advice='See what happens if you put the weapon away before combat.';
-  else if(last?.code==='return')advice='Check the return response. Leaving alone does not clear recorded warnings.';
+  else if(last?.code==='return')advice='Back in the area. Earlier warnings can still apply.';
   // Include misses in the provisional count, never in the durable script facts.
   let suggested=[];
-  if(since&&has('first')&&['hit','miss','try'].includes(last?.code)&&(!stage||stage==='1'||stage==='2')){
+  if(since&&has('first')&&isSwing(last?.code)&&(!stage||stage==='1'||stage==='2')){
    const count=Number(stage||0)+since;
    if(count===1)suggested=['first'];
    else if(key==='bedroom')suggested=whenAttacking==='draw'?['armed']:whenAttacking==='stow'?['bare']:['bare','armed'];
@@ -145,19 +170,23 @@ const encounters=(()=>{
     advice=(since===1?'If that swing registered':'If all '+since+' swings registered')+' · '+labels+'. Confirm what you saw below.'
    }
   }
-  return {all,tries,hits,misses,unclear,observed,last,advice,weapon,suggested}
+  return {all,tries,hits,misses,unclear,observed,last,advice,weapon,suggested,away}
  }
- function tracker(key,stats,dead){
-  const {all,tries,hits,misses,unclear,last,advice,weapon}=stats;
+ function tracker(key,stats,dead,canUndoReset){
+  const {all,tries,hits,misses,unclear,last,advice,weapon,away}=stats;
+  const shared=profiles[key].group==='escort';
+  const resetHint=shared?'Clear hits, misses and unsure attempts across Kalhi’s shared escort counter. Keep reactions and visits.':'Clear hits, misses and unsure attempts here. Keep reactions and visits.';
+  const reset=canUndoReset?'<button class="encReset" type="button" data-enc-code="undo">↶ Undo reset</button>':
+   `<button class="encReset" type="button" data-enc-code="reset" title="${resetHint}" ${tries?'':'disabled'}>Reset attempts</button>`;
   const btn=(code,label)=>`<button data-enc-code="${code}" type="button" ${dead?'disabled':''}>${label}</button>`;
-  const recent=all.slice(-4).map(e=>esc(e.step?.title||actions[e.code])).join(' → ');
+  const recent=all.filter((e,i)=>!['leave','return'].includes(e.code)||all[i-1]?.code!==e.code).slice(-4).map(e=>esc(e.step?.title||actions[e.code])).join(' → ');
   return `<div class="encLog">
-   <div class="encCount" aria-live="polite"><b>${tries} ${tries===1?'attempt':'attempts'}</b><span>${hits} ${hits===1?'hit':'hits'} · ${misses} ${misses===1?'miss':'misses'}${unclear?' · '+unclear+' unsure':''}</span>${weapon?'<span>Last weapon action · '+actions[weapon]+'</span>':''}</div>
+   <div class="encCount" aria-live="polite"><b>${tries} ${tries===1?'attempt':'attempts'}</b>${reset}<span>${hits} ${hits===1?'hit':'hits'} · ${misses} ${misses===1?'miss':'misses'}${unclear?' · '+unclear+' unsure':''}</span>${weapon?'<span>Last weapon action · '+actions[weapon]+'</span>':''}</div>
    ${dead?'<div class="encAdvice">Death recorded. Undo that entry to log more actions.</div>':
-    `<div class="encBar">${btn('hit','+ Hit')}${btn('miss','+ Miss')}${btn('try','+ Unsure')}</div><div class="encBar">${btn('draw','Draw')}${btn('stow','Sheathe')}${btn('leave','Leave')}${btn('return','Return')}</div>`}
+    `<div class="encBar">${btn('hit','+ Hit')}${btn('miss','+ Miss')}${btn('try','+ Unsure')}</div><div class="encBar">${btn('draw','Draw')}${btn('stow','Sheathe')}${away?btn('return','Return to area'):btn('leave','Leave area')}</div>`}
    ${last?'<div class="encTrail">Recent · '+recent+'</div>':''}
    ${advice?'<div class="encAdvice">'+esc(advice)+'</div>':''}
-   <small>Log each swing once. Choose Unsure if contact is unclear. “Saw this” confirms a response without adding a swing.${profiles[key].group==='escort'?' The escort and disguise share this count.':''}</small>
+   <small>${away?'Choose “Return to area” when you come back in the game. Your warnings stay recorded.':'Log each swing once. Select “Seen” again to uncheck it.'}${shared?' Reset applies to the shared escort count.':''}</small>
   </div>`
  }
  function paint(root,active,state){
@@ -165,19 +194,23 @@ const encounters=(()=>{
    const key=el.dataset.encounter,p=profiles[key],stats=summary(key,state.history);
    const dead=state.facts.has('dead:'+playRules.canonical(p.actor));
    const total=el.querySelector('[data-enc-total]');
-   total.textContent=active&&stats.all.length?stats.tries+(stats.tries===1?' attempt':' attempts')+' · '+stats.observed.length+' seen':'';
+   total.textContent=active&&stats.tries?stats.tries+(stats.tries===1?' attempt':' attempts'):'';
    const host=el.querySelector('.encTracker');
    const focused=host.contains(document.activeElement)?document.activeElement.dataset.encCode:null;
-   host.innerHTML=active?tracker(key,stats,dead):'<small>Attacks can register before damage. <button class="runJump" onclick="playthrough.show()">Track attempts &amp; reactions →</button></small>';
-   if(focused)host.querySelector('[data-enc-code="'+focused+'"]')?.focus({preventScroll:true});
+   host.innerHTML=active?tracker(key,stats,dead,state.resetGroup===p.group):'<small>Attacks can register before damage. <button class="runJump" onclick="playthrough.show()">Track attempts &amp; reactions →</button></small>';
+   if(focused){
+    const focusCode=({reset:'undo',undo:'reset',leave:'return',return:'leave'})[focused]||focused;
+    host.querySelector('[data-enc-code="'+focusCode+'"]')?.focus({preventScroll:true})
+   }
    el.querySelectorAll('.encSaw').forEach(button=>{
-    const count=stats.observed.filter(e=>e.key===key&&e.code===button.dataset.encCode).length;
-    button.hidden=!active;button.disabled=dead&&button.dataset.encCode!=='sdeath';
-    button.textContent=count?'✓ Seen ×'+count+'  +':'Saw this';
-    button.title='Record the response without adding an attack';
-    button.setAttribute('aria-label',button.textContent+' · '+button.closest('li').querySelector('b').textContent);
+    const seen=stats.observed.some(e=>e.key===key&&e.code===button.dataset.encCode);
+    button.hidden=!active;button.disabled=!seen&&dead&&button.dataset.encCode!=='sdeath';
+    button.textContent=seen?'✓ Seen':'Saw this';
+    button.title=seen?'Uncheck this response':'Mark this response without adding an attack';
+    button.setAttribute('aria-pressed',String(seen));
+    button.setAttribute('aria-label','Saw this · '+button.closest('li').querySelector('b').textContent);
     const row=button.closest('li');
-    row.classList.toggle('observed',active&&!!count);
+    row.classList.toggle('observed',active&&seen);
     row.classList.toggle('suggested',active&&!dead&&stats.suggested.includes(row.dataset.response))
    })
   })
@@ -198,6 +231,13 @@ const encounters=(()=>{
    }
   }
   test(!event('e:bedroom:constructor:1')&&!event('e:unknown:hit:1')&&!event('e:danrys:hit:-1'),'invalid entry');
+  const old=['2.2','e:bedroom:hit:1','e:bedroom:sfirst:2','e:bedroom:miss:3','e:bedroom:sfirst:4','e:bedroom:try:5','e:zedhall:hit:6','e:bedroom:return:7'];
+  const ids=uniqueResponses(old);
+  test(ids.length===7&&toggleId(ids,'bedroom','sfirst')==='e:bedroom:sfirst:4','old repeated reactions');
+  test(toggleId(ids,'bedroom','hit')==='e:bedroom:hit:8','repeatable swings');
+  test(withoutAttempts(ids,'bedroom').join(' ')==='2.2 e:bedroom:sfirst:4 e:zedhall:hit:6 e:bedroom:return:7','reset attempts only');
+  test(withoutAttempts(['e:companion:try:1','e:disguise:hit:2','e:bedroom:hit:3'],'forge').join(' ')==='e:bedroom:hit:3','shared counter');
+  test(summary('bedroom',state('bedroom:leave').history).away&&!summary('bedroom',state('bedroom:leave','bedroom:return').history).away,'return to area');
   const first=state('bedroom:draw','bedroom:saim','bedroom:miss');
   test(summary('bedroom',first.history).suggested[0]==='first','weapon targeting');
   const later=state('bedroom:miss','bedroom:sfirst','bedroom:draw','bedroom:hit');
@@ -211,5 +251,5 @@ const encounters=(()=>{
   test(state('danrys:sthird','danrys:sback').status.get('31.1')?.source[0]==='e:danrys:sback:2','return');
   test(state('danrys:sthird','dead:9').status.get('31.1')?.type==='locked','death precedence')
  }
- return {panels,keys,reason,event,nextId,changes,links,open,paint,summary,check}
+ return {panels,keys,reason,event,toggleId,withoutAttempts,uniqueResponses,changes,links,open,paint,summary,check}
 })();
