@@ -8,7 +8,7 @@ const fieldbook=(()=>{
  const guides=ids=>links(ids.map(i=>pop('card',i-1,num(i)+' · '+D.nodes[i][0],'devlink')).join(''));
  const set=(s)=>main.innerHTML='<div class="dwrap fbook">'+s+'</div>';
  const portraits=(pp,size=42)=>`<div class="fportraits">${pp.map(id=>`<button aria-label="${esc(people[id])}" title="${esc(people[id])}" onclick="openNote('person',${id})">${photo(id,size)}</button>`).join('')}</div>`;
- const chip=(name,color)=>`<span class="fbadge" style="--ink:${color}">${esc(name)}</span>`;
+ const chip=(name,color)=>`<span class="fbadge" style="--badge:${color}">${esc(name)}</span>`;
  const colors=['#85dec3','#ffa397','#edcb8d'],teal=colors[0],red=colors[1],gold=colors[2],blue='#a6ccf6';
  const tr={S:['Story event',gold],C:['Conditional',teal],A:['Access',blue]};
  let stop=0,mode='all',trace='';
@@ -41,7 +41,7 @@ const fieldbook=(()=>{
   const person=trace.startsWith('p'),tid=+trace.slice(1);
   $('ftrail').innerHTML=trace?'<div class="fhead">'+h('Scenes involving')+'<b>'+esc(person?atlas.names[tid]:places[tid])+'</b>'+(person?ties(tid):pop('room',tid,'Room evidence ↗','devlink'))+'</div><div class="dfast">'+matches.map(j=>'<button class="devlink fjump" onclick="fieldbook.seek('+j+')"><small>'+esc(phaseLabel(j))+'</small>'+esc(uniq(list.filter(([n])=>n===j).map(([_,e])=>person?places[e[1]]:e[3])).join(' · '))+'</button>').join('<span aria-hidden="true">→</span>')+'</div>':'';
   $('ftally').textContent=list.length+(trace?' across the timeline':' at this stop');
-  $('fchanges').innerHTML=list.map(([j,[k,r,pp,title,note,i,keys]])=>`<article class="fcard" style="--accent:${tr[k][1]}">${trace?btn(phaseLabel(j)+' →','fieldbook.seek('+j+')','devlink'):''}<div class="fline">${chip(...tr[k])}${portraits(pp)}</div>${pop('room',r,room(r),'fplace')}<h4>${esc(title)}</h4><p>${esc(note)}</p>${links(proof(keys))}${links(guide(i)+run(i)+map(i))}</article>`).join('')||empty('No changes match this filter. Try All changes.')
+  $('fchanges').innerHTML=list.map(([j,[k,r,pp,title,note,i,keys]])=>`<article class="fcard">${trace?btn(phaseLabel(j)+' →','fieldbook.seek('+j+')','devlink'):''}<div class="fline">${chip(...tr[k])}${portraits(pp)}</div>${pop('room',r,room(r),'fplace')}<h4>${esc(title)}</h4><p>${esc(note)}</p>${links(proof(keys))}${links(guide(i)+run(i)+map(i))}</article>`).join('')||empty('No changes match this filter. Try All changes.')
  }
  const empty=t=>`<p class="fempty">${esc(t)}</p>`;
  const gear=ids=>links(ids.map(n=>pop('item',n,'#'+n+' '+obj[n],'devlink fgear')).join(''));

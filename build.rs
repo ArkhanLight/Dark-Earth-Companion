@@ -21,7 +21,9 @@ const CSS: &str = concat!(
     "\n",
     include_str!("ui/inventory.css"),
     "\n",
-    include_str!("ui/encounters.css")
+    include_str!("ui/encounters.css"),
+    "\n",
+    include_str!("ui/theme.css")
 );
 const JS: &str = concat!(
     include_str!("ui/app.js"),

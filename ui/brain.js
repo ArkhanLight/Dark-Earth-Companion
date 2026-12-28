@@ -74,18 +74,18 @@ const brain=(()=>{
     '<path d="'+segment+'" stroke="'+color[g]+'" stroke-width="3.3" stroke-linecap="round"/>'+
     '<path d="M'+at(250,end)+'L'+at(258,end)+'" stroke="#f3cb8b" stroke-width="1.5"/>'
   }
-  const rings=[102,148,195,240].map(r=>'<circle r="'+r+'" stroke="#bce6d6" stroke-dasharray="1 6" opacity=".24"/>').join('');
+  const rings=[102,148,195,240].map(r=>'<circle r="'+r+'" stroke="var(--fog)" stroke-dasharray="1 6" opacity=".24"/>').join('');
   return `<defs>
-   <radialGradient id="sunAir"><stop stop-color="#13363c" stop-opacity=".15"/><stop offset=".62" stop-color="#93722e" stop-opacity=".13"/><stop offset=".705" stop-color="#f8a542" stop-opacity=".25"/><stop offset=".82" stop-color="#b27430" stop-opacity=".095"/><stop offset="1" stop-color="#432015" stop-opacity="0"/></radialGradient>
+   <radialGradient id="sunAir"><stop stop-color="var(--stage-mid)" stop-opacity=".15"/><stop offset=".62" stop-color="#93722e" stop-opacity=".13"/><stop offset=".705" stop-color="#f8a542" stop-opacity=".25"/><stop offset=".82" stop-color="#b27430" stop-opacity=".095"/><stop offset="1" stop-color="#432015" stop-opacity="0"/></radialGradient>
    <linearGradient id="sunRay" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#975624"/><stop offset=".45" stop-color="#eab361"/><stop offset=".52" stop-color="#f8cf82"/><stop offset="1" stop-color="#735125"/></linearGradient>
-   <radialGradient id="sunDisc"><stop stop-color="#514025"/><stop offset=".32" stop-color="#142f33"/><stop offset=".89" stop-color="#0b242c"/><stop offset="1" stop-color="#06191f"/></radialGradient>
+   <radialGradient id="sunDisc"><stop stop-color="#514025"/><stop offset=".32" stop-color="var(--pane)"/><stop offset=".89" stop-color="var(--ground)"/><stop offset="1" stop-color="var(--recess)"/></radialGradient>
    <radialGradient id="sunFlare"><stop stop-color="#ffe8ad"/><stop offset=".4" stop-color="#ffdb86"/><stop offset=".5" stop-color="#ffad38" stop-opacity=".67"/><stop offset=".7" stop-color="#ff9d39" stop-opacity=".21"/><stop offset="1" stop-color="#ffad38" stop-opacity="0"/></radialGradient>
-   <radialGradient id="sunCore" fx=".32" fy=".3"><stop stop-color="#263637"/><stop offset=".84" stop-color="#08191f"/><stop offset="1" stop-color="#583f20"/></radialGradient>
+   <radialGradient id="sunCore" fx=".32" fy=".3"><stop stop-color="var(--control)"/><stop offset=".84" stop-color="var(--ground)"/><stop offset="1" stop-color="#583f20"/></radialGradient>
    <filter id="sunBlur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.6"/></filter>
    ${color.slice(1).map((c,k)=>'<radialGradient id="bsh'+(k+1)+'"><stop stop-color="'+c+'" stop-opacity=".96"/><stop offset=".18" stop-color="'+c+'" stop-opacity=".48"/><stop offset=".54" stop-color="'+c+'" stop-opacity=".12"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>').join('')}
   </defs>
   <g class="brainart" pointer-events="none">
-   <g fill="#c6dfd8">${stars}</g>
+   <g fill="var(--ink)">${stars}</g>
    <g transform="translate(510 385)">
     <circle r="396" fill="url(#sunAir)"/>
     <g fill="none" stroke="#c89d60"><circle r="374" opacity=".37" stroke-dasharray="1 8"/><circle r="327" opacity=".27" stroke-dasharray="1 4"/></g>
@@ -175,7 +175,7 @@ const brain=(()=>{
    const line='M'+pt(x,y+12)+'H'+elbow+'L'+pt(u,v);
    const count=byGroup(g).length;
    return `<g class="brainlabel" data-g="${g}" style="color:${color[g]}" role="button" tabindex="0" aria-label="${groups[g]}, ${count} entries">
-    <g pointer-events="none"><path d="${line}" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".65"/><circle cx="${u}" cy="${v}" r="3.7" fill="currentColor" stroke="#051e26" stroke-width="1.4"/></g>
+    <g pointer-events="none"><path d="${line}" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".65"/><circle cx="${u}" cy="${v}" r="3.7" fill="currentColor" stroke="var(--ground)" stroke-width="1.4"/></g>
     <g transform="translate(${x} ${y})" text-anchor="${left?'start':'end'}"><rect x="${left?-6:-w}" y="-37" width="${w+6}" height="55" fill="transparent"/>
     <text y="-22" fill="currentColor" font-size="12" font-weight="600" letter-spacing="1.35">${g<7?'0'+g+'  /  ':''}${count} ${g<7?'SCENES':'ENTRIES'}</text>
     <text fill="#f3f4ea" font-size="17.5" font-weight="600">${groups[g]}</text></g></g>`
@@ -190,12 +190,12 @@ const brain=(()=>{
    return '<g id="bn'+i+'" class="bpoint'+(h?' bhub':'')+'" transform="translate('+loc(i).join(' ')+')" style="color:'+hue(i)+'" data-p="'+i+'" role="button" tabindex="0" aria-label="Entry '+i+' · '+esc(name(i))+'">'+
    '<circle r="'+(h?50:big?32:21)+'" fill="url(#bsh'+g+')" pointer-events="none"/>'+
    (h?'<circle r="16" stroke="currentColor" opacity=".55" fill="none"/><circle r="20" stroke="currentColor" stroke-dasharray="1 4" fill="none"/>':'')+
-   '<circle class="bhalo" r="'+(r+3.1)+'" stroke="currentColor" stroke-opacity=".66" fill="none"/><circle r="'+r+'" fill="currentColor" class="bcore"/><circle class="bshine" r="'+(h?5:2.7)+'" fill="#fffeed"/><circle class="bring" r="14.5" fill="none" stroke="#fff4cc" stroke-width="1.8"/><text class="bnum" y="3" text-anchor="middle" fill="#001a22" font-size="8.2" font-weight="800">'+num(i)+'</text><circle r="16" fill="transparent"/></g>'
+   '<circle class="bhalo" r="'+(r+3.1)+'" stroke="currentColor" stroke-opacity=".66" fill="none"/><circle r="'+r+'" fill="currentColor" class="bcore"/><circle class="bshine" r="'+(h?5:2.7)+'" fill="#fffeed"/><circle class="bring" r="14.5" fill="none" stroke="#fff4cc" stroke-width="1.8"/><text class="bnum" y="3" text-anchor="middle" fill="var(--recess)" font-size="8.2" font-weight="800">'+num(i)+'</text><circle r="16" fill="transparent"/></g>'
   }).join('');
   return '<svg id="brainstage" viewBox="0 0 1020 770" aria-label="Interactive sun map of all 97 guide entries" xmlns="http://www.w3.org/2000/svg">'+artwork()+'<g id="bwires" fill="none" pointer-events="none">'+flows+sparks+'</g><g id="bactive" pointer-events="none" fill="none"></g>'+points+labels()+'</svg>'
  }
 
- const badge=i=>'<span style="color:'+hue(i)+'" class="bno">'+num(i)+'</span>';
+ const badge=i=>'<span style="--chapter:'+hue(i)+'" class="bno">'+num(i)+'</span>';
  function sceneBtn(i,note='',small=false){
   return '<button class="bscene'+(small?' bsmall':'')+'" data-hover="'+i+'" onclick="brain.pick('+i+')">'+badge(i)+'<span>'+esc(name(i))+(note?'<small>'+esc(note)+'</small>':'')+'</span><span class="bchev">›</span></button>'
  }
@@ -278,7 +278,7 @@ const brain=(()=>{
  function drawTree(){
   if(!Q()||mode!=='tree')return;
   const R=id=>$(id).getBoundingClientRect(),g=R('btgrid'),c=R('bcenter'),r=isStacked(),curve=(x,y,u,v)=>r?'M'+pt(x,y)+'C'+pt(x,(y+v)/2)+' '+pt(u,(v+y)/2)+' '+pt(u,v):'M'+pt(x,y)+'C'+pt((x+u)/2,y)+' '+pt((x+u)/2,v)+' '+pt(u,v);
-  let lines='<defs><marker id="bmarr" markerWidth="6" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#c1dfd7"/></marker></defs>';
+  let lines='<defs><marker id="bmarr" markerWidth="6" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="var(--ink)"/></marker></defs>';
   for(let el of $('btgrid').querySelectorAll('.bbranch')){
    let other=el.getBoundingClientRect(),left=el.parentNode.classList.contains('bleft'),a=left?other:c,b=left?c:other,
    x=(r?a.left+a.width/2:a.right)-g.left,y=(r?a.bottom:a.top+a.height/2)-g.top,

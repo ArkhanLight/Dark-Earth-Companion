@@ -1,8 +1,8 @@
 /* A short guide stays in the scene. The log and dialogue expand in place. */
 #explorer .encGuide{border:1px solid var(--rim);border-radius:9px;margin:10px 0 0;background:var(--pane);padding:0;scroll-margin-block-start:calc(var(--top) + 10px);color:var(--snow);font:14px/1.48 'Segoe UI',sans-serif}
-#explorer .answer .encGuide{grid-column:1/-1;border-width:1px 0 0;border-radius:0;margin:0;background:light-dark(#f7fbf9,#0e2429)}
+#explorer .answer .encGuide{grid-column:1/-1;border-width:1px 0 0;border-radius:0;margin:0;background:var(--ground)}
 #explorer .encGuide{container:guide / inline-size}
-#explorer .encGuide summary{display:flex;align-items:center;gap:6px 9px;list-style:none;padding:11px 14px;color:var(--jade);font:600 14px/1.4 'Segoe UI',sans-serif}
+#explorer .encGuide summary{display:flex;align-items:center;gap:6px 9px;list-style:none;padding:11px 14px;color:var(--accent);font:600 14px/1.4 'Segoe UI',sans-serif}
 #explorer .answer .encGuide summary{padding:10px 17px}
 #explorer .encGuide[open] summary{color:var(--brass)}
 #explorer .encGuide summary:before,#explorer .encGuide summary:after{display:none}
@@ -14,27 +14,27 @@
 .encSide{min-width:0}
 .encNote{margin:2px 0 8px;color:var(--snow)}
 .encTracker small,.encTrail,.encCount span{display:block;color:var(--fog);font-size:12.5px}
-.encLog{padding:11px 13px;background:light-dark(#eff6f3,#0b2025);border:1px solid var(--rim);border-radius:8px}
+.encLog{padding:11px 13px;background:var(--ground);border:1px solid var(--rim);border-radius:8px}
 .encBar,.encCount,.encHead,.encCue,.encLinks{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
 .encCount b,.encAdvice{color:var(--brass)}
 .encAdvice{margin-bottom:5px;font-weight:550}
 .encCount{row-gap:3px}
 .encCount span{flex-basis:100%}
-.encReset{margin-left:auto;color:var(--jade);font:600 12.5px/1.45 'Segoe UI',sans-serif;padding:3px 0}
+.encReset{margin-left:auto;color:var(--accent);font:600 12.5px/1.45 'Segoe UI',sans-serif;padding:3px 0}
 .encReset:hover:enabled{text-decoration:underline;text-underline-offset:3px}
 .encReset:disabled{color:var(--fog);opacity:.65;cursor:default}
 .encBar{gap:6px;margin:9px 0}
 .encBar button{flex:auto}
-.encBar button,.encSaw{color:var(--jade);border:1px solid var(--rim);border-radius:6px;font:600 12.5px/1.38 'Segoe UI',sans-serif;padding:5px 9px}
-.encCount+.encBar button,.observed .encSaw{color:light-dark(#105f56,#c8f6e5);background:light-dark(#d5eee6,#1d4746);border-color:light-dark(#7ca59f,#366965)}
-.encBar button:hover,.encSaw:hover{border-color:var(--jade);text-decoration:none}
+.encBar button,.encSaw{color:var(--accent);border:1px solid var(--rim);border-radius:6px;font:600 12.5px/1.38 'Segoe UI',sans-serif;padding:5px 9px}
+.encCount+.encBar button,.observed .encSaw{color:var(--accent);background:var(--selected);border-color:var(--rim)}
+.encBar button:hover,.encSaw:hover{border-color:var(--accent);text-decoration:none}
 .encSaw[hidden]{display:none}
 .encSaw:disabled{opacity:.55}
 .encTrail{margin-bottom:6px;overflow-wrap:anywhere}
 .encGuide ol{list-style:none;margin:17px 0 1px 5px;padding:0}
 .encGuide ol li{--dot:var(--brass);position:relative;margin:0;padding:0 0 17px 18px;border-left:1px solid var(--rim)}
 .encGuide ol li.danger{--dot:light-dark(#963b2a,#f49f8c)}
-.encGuide ol li.observed{--dot:var(--jade)}
+.encGuide ol li.observed{--dot:var(--accent)}
 .encGuide ol li.suggested:before{box-shadow:0 0 0 3px var(--pane),0 0 0 5px var(--dot)}
 .encGuide ol li.suggested .encSaw{border-color:var(--dot);color:var(--dot)}
 @container guide (min-width:665px){
@@ -52,7 +52,7 @@
 .encSaw{padding:3px 8px}
 .encCue{margin-top:7px;align-items:baseline;color:var(--fog);font:14.5px/1.45 Georgia,serif}
 .encCue>div{flex:1;min-width:min(165px,100%)}
-.encCue .link{font:600 12px/1.4 'Segoe UI',sans-serif;margin-right:4px;color:var(--jade)}
+.encCue .link{font:600 12px/1.4 'Segoe UI',sans-serif;margin-right:4px;color:var(--accent)}
 .encLinks{gap:3px 14px;margin:9px 0;font:13px/1.4 'Segoe UI',sans-serif;color:var(--brass)}
 @media(max-width:650px){.encBody{padding:2px 10px 10px}.encGuide ol li{padding-left:12px}.encLog{padding:9px}.encGuide summary{flex-wrap:wrap}}
 .encScript{display:flex;align-items:center;gap:4px;flex-wrap:wrap;color:var(--fog);font-size:12px;font-weight:600;margin:-1px 0 5px}

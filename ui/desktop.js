@@ -235,6 +235,7 @@ async function nativeCheck(){
   if(!$('preferences').open||$('gamePath').value!==APP.path)throw Error('options path');
   if($('skipFolder')||$('preferences').querySelector('.prefSave'))throw Error('automatic folder settings');
   const color=document.documentElement.dataset.color;
+  if(!local.get('color',null)&&color!=='jade')throw Error('default theme color');
   const swatches=$('preferences').querySelectorAll('[data-swatch]');
   if(swatches.length!==6)throw Error('theme color count');
   for(const swatch of swatches){
@@ -272,8 +273,29 @@ async function nativeCheck(){
   if(activeScene!==2||!main.querySelector('.laterItem'))throw Error('previous encounter');
   if(main.querySelector('[data-encounter=bedroom]')?.open!==false)throw Error('restore manual collapse');
   for(const key of arr(views)){go(key);if(!main.textContent.trim())throw Error(key)}
+  go('journey');journey.filter('E');
+  // Exercise the real controls so fixed colors cannot pass a swatch-only test.
+  const paletteChecks=(selectors,property='backgroundColor')=>{
+   const root=document.documentElement.dataset;
+   const targets=selectors.map(selector=>main.querySelector(selector));
+   const samples=targets.map(()=>new Set());
+   try{
+    for(const theme of ['light','dark']){
+     root.theme=theme;
+     for(const swatch of swatches){
+      root.color=swatch.dataset.swatch;
+      targets.forEach((element,i)=>samples[i].add(getComputedStyle(element)[property]))
+     }
+    }
+   }finally{root.theme=mode;root.color=color}
+   samples.forEach((values,i)=>{
+    if(values.size!==2*swatches.length)throw Error('theme coverage '+selectors[i])
+   })
+  };
+  paletteChecks(['.jtE','.jfilters .chip:not(.active)','.jfilters .active','.jrefs .chip','.noprint']);
   go('inventory');
   if(!$('ivConnection')||$('ivCatalog').children.length!==98||$('ivView').querySelector('.ivTile[draggable=true]'))throw Error('offline inventory');
+  paletteChecks(['.ivTile','.ivBag>section'],'borderTopColor');
   go('explorer',43);await tracePanel(43);
   if(document.querySelectorAll('.xhop').length!==2||$('via')?.options.length!==3)throw Error('trace');
   hub.close();await new Promise(r=>setTimeout(r,80));await finder();$('xq').value='Kalhi';await searchAll();

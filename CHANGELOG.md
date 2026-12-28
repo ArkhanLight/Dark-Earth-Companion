@@ -4,6 +4,10 @@
 
 This unofficial guide covers the English PC 1.1 edition of *Dark Earth* (1997). It contains full story spoilers. The guide works offline. Dialogue, recordings, models, room views and movies come from your own copy of the game.
 
+## Unreleased
+
+- Theme colors now apply to chapter cards, filters, item previews, inventory controls, maps and dialogs. Light mode has clearer labels in the timeline and Field Notes. Jade remains the first-launch default and saved choices are preserved.
+
 ## [1.3.1](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.3.1) · Inventory sync and automatic follow-ups
 
 - Fixed a persistent “Connected · Paused” message after returning to gameplay with a valid inventory.

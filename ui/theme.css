@@ -1,0 +1,59 @@
+/* Every view shares the same surfaces. Named colors for warnings, story
+   categories and game imagery remain independent of the interface accent. */
+:root{
+ color-scheme:dark;
+ --tint:#47a898;
+ --accent:light-dark(#116358,#88d4c2);
+ --ground:light-dark(#f3f4ef,#0b1c21);
+ --recess:light-dark(#e7eeea,#09181c);
+ --pane:light-dark(#fffffb,#11292f);
+ --rim:light-dark(#c5d5cf,#284048);
+ --brass:light-dark(#87551d,#e8c388);
+ --snow:light-dark(#142e31,#eef1e8);
+ --ink:light-dark(#193235,#dce7e4);
+ --fog:light-dark(#46615f,#afc6c6);
+ --orange:light-dark(#9a411b,#f2b58f);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-color=blue]{--accent:light-dark(#175786,#8dcaff);--tint:#499ae0}
+:root[data-color=violet]{--accent:light-dark(#624498,#c7afff);--tint:#9874e9}
+:root[data-color=amber]{--accent:light-dark(#834506,#fac279);--tint:#d99240}
+:root[data-color=rose]{--accent:light-dark(#962d51,#ffaebe);--tint:#db577e}
+:root[data-color=sage]{--accent:light-dark(#365d25,#b3d793);--tint:#81b658}
+:root[data-color]:not([data-color=jade]){
+ --ground:color-mix(in srgb,var(--tint) 9%,light-dark(#fff,#101117));
+ --recess:color-mix(in srgb,var(--tint) 9%,light-dark(#f6f7fa,#090a10));
+ --pane:light-dark(#fff,color-mix(in srgb,var(--tint) 13%,#181a20));
+ --rim:color-mix(in srgb,var(--tint) 28%,light-dark(#dadddf,#2d303a));
+ --snow:light-dark(#231f26,#faf7f4);
+ --ink:light-dark(#24212c,#f0edf4);
+ --fog:light-dark(#514855,#c4bfcb);
+ --brass:light-dark(var(--accent),#efc993);
+}
+:root{
+ --control:color-mix(in srgb,var(--tint) 9%,var(--pane));
+ --muted-pane:color-mix(in srgb,var(--tint) 5%,var(--pane));
+ --hover:color-mix(in srgb,var(--tint) 16%,var(--pane));
+ --selected:color-mix(in srgb,var(--tint) 22%,var(--pane));
+ --stroke:color-mix(in srgb,var(--accent) 32%,var(--rim));
+ --dot-grid:color-mix(in srgb,var(--accent) 12%,transparent);
+ --overlay:color-mix(in srgb,var(--pane) 92%,transparent);
+ --stage-mid:color-mix(in srgb,var(--tint) 21%,var(--ground));
+ --stage-lit:color-mix(in srgb,var(--tint) 33%,var(--ground));
+ accent-color:var(--accent);
+ scrollbar-color:var(--stroke) var(--ground);
+}
+/* Preserve contrast behind 3D models and map labels in light mode, too. */
+:is(.bcanvas,.dkcanvas,.filmStill,.filmScreen,de-model,de-room,#gLightbox){
+ color-scheme:dark;
+ color:var(--snow);
+}
+@media screen{
+ :root{
+  --pat:var(--accent);--sub:var(--fog);--f:var(--ground);--paper:var(--pane);
+  --line:var(--rim);--char:var(--recess);--gold:var(--brass);
+ }
+ :is(button,input,summary,select):focus-visible{outline-color:var(--accent)}
+ ::selection{background:var(--accent);color:var(--ground)}
+ dialog::backdrop{background:#07080aaa}
+}

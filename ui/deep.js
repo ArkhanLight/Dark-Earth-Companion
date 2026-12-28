@@ -143,12 +143,12 @@ const kin=(()=>{
  }
  function orbit(pairs){
   let lines='',dots='',edges='',stars='',n=pairs.length,cx=388,cy=302;
-  for(let j=0;j<90;j++){let t=j*Math.PI/45;stars+='<path d="M'+[cx+299*Math.sin(t),cy+254*Math.cos(t)].join(' ')+'L'+[cx+(j%5?302:309)*Math.sin(t),cy+(j%5?257:263)*Math.cos(t)].join(' ')+'" stroke="#85bbba" opacity=".32"/>'}
+  for(let j=0;j<90;j++){let t=j*Math.PI/45;stars+='<path d="M'+[cx+299*Math.sin(t),cy+254*Math.cos(t)].join(' ')+'L'+[cx+(j%5?302:309)*Math.sin(t),cy+(j%5?257:263)*Math.cos(t)].join(' ')+'" stroke="var(--fog)" opacity=".32"/>'}
   function face(i,x,y,s,c,central=false){
    let src=D.faces[i===13?12:i];
-   return '<g transform="translate('+x+' '+y+')"><circle r="'+(s+9)+'" stroke="'+c+'" opacity=".22" fill="#091e28"/><circle r="'+(s+5)+'" stroke="'+c+'" opacity=".65" stroke-dasharray="'+(central?'1 5':'2 4')+'" fill="#0b2530"/><circle r="'+(s+1)+'" fill="#22464a" stroke="'+c+'" stroke-width="1.8"/>'+
+   return '<g transform="translate('+x+' '+y+')"><circle r="'+(s+9)+'" stroke="'+c+'" opacity=".22" fill="var(--ground)"/><circle r="'+(s+5)+'" stroke="'+c+'" opacity=".65" stroke-dasharray="'+(central?'1 5':'2 4')+'" fill="var(--pane)"/><circle r="'+(s+1)+'" fill="var(--control)" stroke="'+c+'" stroke-width="1.8"/>'+
    (src?'<g transform="scale('+s/30+')" clip-path="url(#dcut)"><image href="'+src+'" x="-65" y="-38" width="130" height="100"/></g>':'<text y="6" text-anchor="middle" fill="#f3d9a5" font-size="18">'+num(i)+'</text>')+
-   '<rect y="'+(s+6)+'" x="'+(-Math.max(51,names[i].length*4.15+8))+'" rx="6" height="26" width="'+(Math.max(51,names[i].length*4.15+8)*2)+'" fill="#0b222a" stroke="#3b5256"/><text y="'+(s+24)+'" font-size="15" font-weight="600" fill="#fbf4e3" text-anchor="middle">'+esc(names[i])+'</text></g>'
+   '<rect y="'+(s+6)+'" x="'+(-Math.max(51,names[i].length*4.15+8))+'" rx="6" height="26" width="'+(Math.max(51,names[i].length*4.15+8)*2)+'" fill="var(--ground)" stroke="var(--stroke)"/><text y="'+(s+24)+'" font-size="15" font-weight="600" fill="#fbf4e3" text-anchor="middle">'+esc(names[i])+'</text></g>'
   }
   let pos=pairs.map(([i,all],j)=>{
    let t=(n===1?0:n===2?j*Math.PI:j*2*Math.PI/n-Math.PI/2);
@@ -157,7 +157,7 @@ const kin=(()=>{
   if(!['L','D'].includes(filter)){
    pairs.forEach(([i],j)=>pairs.slice(j+1).forEach(([v],l)=>{
     if(!neighbors(i,'all').some(r=>r.who===v))return;
-    lines+='<path d="M'+pos[j].join(' ')+' Q388 302 '+pos[l+j+1].join(' ')+'" stroke="#91bab7" opacity=".17" stroke-dasharray="3 5" fill="none"/>'
+    lines+='<path d="M'+pos[j].join(' ')+' Q388 302 '+pos[l+j+1].join(' ')+'" stroke="var(--fog)" opacity=".17" stroke-dasharray="3 5" fill="none"/>'
    }))
   }
   pairs.forEach(([i,all],j)=>{
@@ -166,12 +166,12 @@ const kin=(()=>{
    tx=cx+dx*.575,ty=cy+dy*.575,w=Math.max(68,lab.length*7+15);
    let arrows=k==='L'?'':(all.some(r=>r.a===focus)?' marker-end="url(#darrow)"':'')+(all.some(r=>r.b===focus)?' marker-start="url(#darrow)"':'');
    let opt='data-kin="'+i+'" class="dkin'+(i===target?' dkinon':'')+'" style="--dk:'+c+'" onclick="kin.show('+i+')"';
-   edges+='<g '+opt+'><path d="'+line+'" stroke="'+c+'" '+arrows+' class="dcord"/><path d="'+line+'" stroke="transparent" stroke-width="19"/><g transform="translate('+tx+' '+ty+')"><rect x="'+(-w/2)+'" y="-11" width="'+w+'" height="22" rx="8" fill="#0e2931" stroke="'+c+'" stroke-opacity=".44"/><text y="4" text-anchor="middle" fill="'+c+'" font-size="12.5">'+lab+'</text></g></g>';
+   edges+='<g '+opt+'><path d="'+line+'" stroke="'+c+'" '+arrows+' class="dcord"/><path d="'+line+'" stroke="transparent" stroke-width="19"/><g transform="translate('+tx+' '+ty+')"><rect x="'+(-w/2)+'" y="-11" width="'+w+'" height="22" rx="8" fill="var(--pane)" stroke="'+c+'" stroke-opacity=".44"/><text y="4" text-anchor="middle" fill="'+c+'" font-size="12.5">'+lab+'</text></g></g>';
    dots+='<g '+opt+' role="button" aria-label="Inspect '+esc(names[i])+'" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();kin.show('+i+')}" tabindex="0"><circle class="dkring" cx="'+x+'" cy="'+y+'" r="45" fill="none" stroke="'+c+'" stroke-width="2"/>'+face(i,x,y,32,c)+'</g>'
   });
   return '<svg viewBox="0 0 776 618" id="dkgraph" aria-label="Character connections around '+esc(names[focus])+'">'+
   '<defs><marker id="darrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto-start-reverse"><path d="M0 0 L6 3.5 L0 7Z" fill="#fff1cd"/></marker><clipPath id="dcut"><circle r="30"/></clipPath></defs>'+
-  '<g fill="none" stroke="#75aca9" opacity=".18"><ellipse cx="388" cy="302" rx="300" ry="255"/><ellipse cx="388" cy="302" rx="275" ry="228"/><circle cx="388" cy="302" r="95" stroke-dasharray="1 6"/></g>'+stars+lines+edges+dots+
+  '<g fill="none" stroke="var(--accent)" opacity=".18"><ellipse cx="388" cy="302" rx="300" ry="255"/><ellipse cx="388" cy="302" rx="275" ry="228"/><circle cx="388" cy="302" r="95" stroke-dasharray="1 6"/></g>'+stars+lines+edges+dots+
   '<g role="button" style="cursor:pointer" tabindex="0" aria-label="Open central character" onclick="openNote(\'person\','+focus+')" onkeydown="if(event.key===\'Enter\')openNote(\'person\','+focus+')">'+face(focus,cx,cy,53,'#f3d191',true)+'</g></svg>'
  }
  function drawRoster(q=''){
@@ -196,7 +196,7 @@ const kin=(()=>{
 })();
 
 const journey=(()=>{
- const sections=D.journey,labels={M:'Main route',C:'Choice',A:'Alternative',O:'Optional',F:'Scripted game over',N:'General risk',U:'Failure check · trigger uncertain',E:'Ending'},colors={M:'#1f675e',C:'#865326',A:'#395e8e',O:'#675690',F:'#99372d',U:'#814b34',N:'#67574a',E:'#eacc91'};
+ const sections=D.journey,labels={M:'Main route',C:'Choice',A:'Alternative',O:'Optional',F:'Scripted game over',N:'General risk',U:'Failure check · trigger uncertain',E:'Ending'},colors={M:'var(--accent)',C:'#865326',A:'#395e8e',O:'#675690',F:'#99372d',U:'#814b34',N:'#67574a',E:'#eacc91'};
  let at=1,kind='all';
  function start(n=0){at=n||1;kind='all';paint()}
  function select(i){at=i;kind='all';paint()}

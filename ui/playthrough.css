@@ -2,28 +2,28 @@
 .runBar,.scopeTop,.runTools,.runBottom,.journalHead{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
 .runBar{margin:-5px 0 15px}
 .runBar small{color:var(--fog);font-size:12px;min-width:120px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.runLaunch,.runUndo,.runJump,#runJournal button{font:600 13px/1.4 'Segoe UI',sans-serif;color:var(--jade)}
-.runLaunch,#runJournal .runLaunch{border:1px solid var(--rim);background:var(--pane);border-radius:7px;padding:7px 12px;color:var(--jade)}
-.runLaunch:hover,#runJournal .runLaunch:hover{border-color:var(--jade);text-decoration:none}
+.runLaunch,.runUndo,.runJump,#runJournal button{font:600 13px/1.4 'Segoe UI',sans-serif;color:var(--accent)}
+.runLaunch,#runJournal .runLaunch{border:1px solid var(--rim);background:var(--pane);border-radius:7px;padding:7px 12px;color:var(--accent)}
+.runLaunch:hover,#runJournal .runLaunch:hover{border-color:var(--accent);text-decoration:none}
 .runUndo,.runJump{padding:4px 0}
 .runJump{text-align:left}
 .runUndo:disabled,#runJournal button:disabled{opacity:.42}
 .runCheck{display:flex;align-items:center;gap:4px 9px;flex-wrap:wrap;min-width:0;font:14px/1.45 'Segoe UI',sans-serif;color:var(--snow)}
 .runCheck label{margin:0;display:inline-flex;align-items:baseline;gap:8px;cursor:pointer;min-width:0;padding:4px 0;line-height:1.42}
-.runCheck label:hover{color:var(--jade)}
-.runCheck input[type=checkbox]{appearance:auto;width:15px;height:15px;flex:0 0 15px;margin:0;align-self:baseline;position:relative;top:2px;accent-color:light-dark(#22695e,#8addc4);cursor:pointer}
+.runCheck label:hover{color:var(--accent)}
+.runCheck input[type=checkbox]{appearance:auto;width:15px;height:15px;flex:0 0 15px;margin:0;align-self:baseline;position:relative;top:2px;accent-color:var(--accent);cursor:pointer}
 .runCheck label:has(input:disabled){cursor:default}
 .logSlot:empty{display:none}
 .logSlot .runCheck{margin-top:11px;font-size:13px;font-weight:600}
 .logSlot label{padding:3px 0;color:var(--fog)}
-.runCheck[data-mode=done] label{color:var(--jade)}
+.runCheck[data-mode=done] label{color:var(--accent)}
 .runWhy{width:100%;font-size:12.5px;font-weight:400;color:var(--fog);line-height:1.42}
 .runCheck:not([data-mode=idle]) .runWhy{margin-bottom:4px}
 .runCheck[data-mode=locked] label,.runCheck[data-mode=locked] .runWhy,[data-mode=locked] .runState{color:light-dark(#8f3c28,#ffb799)}
 .runState{color:var(--brass);font-size:12px;line-height:1.35;font-weight:600}
-[data-mode=open] .runState{color:var(--jade)}
+[data-mode=open] .runState{color:var(--accent)}
 .runClosed .act{box-shadow:inset 3px 0 light-dark(#bd644c,#b87b62);background:light-dark(#fff3ed,#342b27)}
-.reader .indexScene .runDot{color:var(--jade);font-size:12px;white-space:nowrap}
+.reader .indexScene .runDot{color:var(--accent);font-size:12px;white-space:nowrap}
 .indexScene:has(.runDot) small:not(.runDot){display:none}
 .runFacts{margin-top:12px;padding:15px 17px;border-radius:10px;background:var(--pane);border:1px solid var(--rim);display:grid;grid-template-columns:31% 1fr;gap:16px}
 .runFacts b{font-size:14px}
@@ -40,7 +40,7 @@
 .runScroll .runCheck{padding-left:6px}
 #runJournal{width:min(580px,94vw);max-height:88vh;overflow:hidden;border:1px solid var(--rim);border-radius:14px;color:var(--snow);background:var(--pane);padding:0 22px;box-shadow:0 22px 80px #0007}
 #runJournal[open]{display:flex;flex-direction:column}
-#runJournal::backdrop{background:#041719b0;backdrop-filter:blur(3px)}
+#runJournal::backdrop{background:#08090db0;backdrop-filter:blur(3px)}
 #runJournal .journalHead{background:transparent;position:static;justify-content:space-between;padding:15px 0;border-bottom:1px solid var(--rim);color:var(--snow)}
 #runJournal h2{color:var(--snow);margin:0;font:27px Georgia,serif}
 #runJournal .journalHead button{font-size:24px;padding:0 6px}
@@ -48,7 +48,7 @@
 #runJournal .runIntro strong,.runTools strong{color:var(--snow)}
 #runJournal .runIntro small{display:inline-block;margin:8px 0 0 12px;color:var(--fog);font-size:13px}
 .runTools strong{margin-right:auto}
-#runJournal .runIntro .runLaunch{background:var(--jade);border-color:transparent;color:var(--ground);padding:8px 18px}
+#runJournal .runIntro .runLaunch{background:var(--accent);border-color:transparent;color:var(--ground);padding:8px 18px}
 #runJournal .runIntro .runLaunch:hover{border-color:var(--snow)}
 #runJournal .runIntro p{margin:4px 0 16px;font-size:15px;line-height:1.55;color:var(--ink)}
 .runTools,.runBottom{padding:12px 0}
@@ -78,14 +78,14 @@
 #runJournal .runDelete{color:light-dark(#963b21,#ffbcab);padding:5px 0}
 #runJournal .runDelete:hover{text-decoration:underline;text-underline-offset:3px}
 #deleteRunPrompt{width:min(410px,92vw);max-height:92vh;padding:23px 25px;border:1px solid var(--rim);border-radius:14px;background:var(--pane);color:var(--snow);box-shadow:0 20px 70px #0006}
-#deleteRunPrompt::backdrop{background:#07181988;backdrop-filter:blur(3px)}
+#deleteRunPrompt::backdrop{background:#08090d88;backdrop-filter:blur(3px)}
 #deleteRunTitle{font:normal 26px/1.2 Georgia,serif;color:var(--snow);margin:0 0 12px}
 #deleteRunPrompt p{font:15px/1.45 "Segoe UI",sans-serif;margin:8px 0}
 #deleteRunDetails p+p{color:var(--fog);font-size:13px}
 #deleteRunPrompt .deleteError{color:light-dark(#963b21,#ffbcab)}
 #deleteRunPrompt .deleteError:empty{display:none}
 .deleteActions{display:flex;justify-content:flex-end;gap:12px;margin-top:20px}
-.deleteActions button{border:1px solid var(--rim);background:var(--ground);border-radius:7px;padding:8px 14px;font:600 14px/1.4 "Segoe UI",sans-serif;color:var(--jade)}
+.deleteActions button{border:1px solid var(--rim);background:var(--ground);border-radius:7px;padding:8px 14px;font:600 14px/1.4 "Segoe UI",sans-serif;color:var(--accent)}
 #confirmDelete{border-color:transparent;background:light-dark(#a33e2d,#f9ad9c);color:light-dark(white,#34120d)}
 .deleteActions button:hover{border-color:currentColor;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:500px){.runTools select,.runTools strong{flex-basis:100%}.runTools{justify-content:space-between}}
