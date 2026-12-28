@@ -4,6 +4,9 @@
 .galleryCard strong{font-size:19px;color:light-dark(#432d18,#fff4db)}
 .galleryCard .cap{color:light-dark(#754314,#e4c487)}
 .galleryCard .sm{font-size:12.5px}
+.itemPlaces{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:7px 0}
+.itemPlaces strong{font:600 13px/1.5 "Segoe UI",sans-serif;color:var(--fog);min-width:92px}
+.itemPlaces .chips{flex:1 1 200px;gap:5px;margin:0}
 .galleryCard:hover{border-color:light-dark(#527871,#648780)}
 .galleryCard:hover de-model{filter:brightness(1.13)}
 de-model,de-room{display:block;min-width:0;margin:13px 0 20px;overflow:hidden;background:light-dark(#f3f4ef,#0b1b20);border:1px solid light-dark(#b9cec8,#2e5056);border-radius:10px;line-height:1.35}

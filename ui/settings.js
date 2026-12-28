@@ -43,7 +43,7 @@ const settings=(()=>{
      <p id="updateStatus" role="status"></p></div>
     <button id="updateAction" type="button">Check now</button>
    </div>`}
-   <p class="prefNote">${first?'The guide works on its own. Connect your game for dialogue, voices, artwork and films.':'Saving the folder reloads the guide. Your bookmarks stay on this computer.'} The companion only reads game files.</p>
+   <p class="prefNote">${first?'The guide works on its own. Connect your game for dialogue, voices, artwork and films.':'Saving the folder reloads the guide. Your bookmarks stay on this computer.'} Game files stay unchanged. Live inventory can edit the running game if you enable editing.</p>
    <div class="prefActions">
     <button type="button" id="skipFolder">${first?'Use guide only':APP.path?'Disconnect folder':'Close'}</button>
     <button type="submit" class="prefSave">${first?'Open companion':'Save folder'} &nbsp;→</button>

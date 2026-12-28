@@ -1,0 +1,71 @@
+/* Live inventory uses the same item viewer and theme as the guide. */
+#ivView {padding-bottom:18px;--ivrule:1px solid var(--rim)}
+#ivView .ivHead,#ivConnection,.ivShelf,.ivBag header,.ivFeedback,.ivRow,.ivTile,.ivInspect,.ivStepper,.ivFilters,#ivConfirm>div{display:flex;align-items:center;gap:10px}
+#ivView .ivHead,.ivShelf,#ivConnection{flex-wrap:wrap}
+#ivView .ivHead,.ivBag header,.ivFeedback,.ivRow,.ivTile{justify-content:space-between}
+#ivView h2,#ivView h3{margin:0;color:var(--snow);font-weight:400;font-family:Georgia,serif}
+#ivView h2{font-size:clamp(28px,3vw,36px)}
+#ivView h3{font-size:23px}
+#ivView h3 small{font:600 13px 'Segoe UI',sans-serif;color:var(--jade);vertical-align:middle}
+#ivView small,#ivHint,#ivView .ivEmpty,.ivFeedback,.ivStatus{color:var(--fog);font-size:13px}
+#ivHint{margin:6px 0 16px;font-size:14px}
+#ivView .chip{padding:7px 12px;font-size:13px}
+#ivView .ivPrimary{color:var(--ground);background:var(--jade);border-color:transparent;font-weight:650}
+#ivView .ivPrimary:hover{border-color:var(--snow)}
+.ivStatus{display:flex;align-items:center;gap:7px;margin-right:5px}
+.ivStatus:before{content:'';background:var(--fog);width:7px;height:7px;border-radius:50%}
+.ivStatus.paused{color:var(--gold)}
+.ivStatus.paused:before{background:currentColor}
+.ivStatus.online{color:var(--jade)}
+.ivStatus.online:before{background:var(--jade);box-shadow:0 0 0 4px color-mix(in srgb,var(--jade) 13%,transparent)}
+.ivBag{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ivBag>section{background:var(--pane);border:var(--ivrule);border-radius:12px;overflow:hidden}
+.ivBag>section.ivTarget{outline:2px solid var(--jade);outline-offset:2px}
+#ivView .ivBag header{position:static;background:transparent;box-shadow:none;padding:11px 16px;border-bottom:var(--ivrule);color:var(--ink)}
+.ivContents{height:clamp(135px,26vh,296px);overflow-y:auto;scrollbar-width:thin;padding:0 15px}
+.ivContents:has(.ivEmpty){display:grid;place-items:center}
+#ivView .ivEmpty{padding:18px 9px;text-align:center}
+.ivRow{min-height:62px;padding:8px 0}
+.ivRow+.ivRow{border-top:var(--ivrule)}
+#ivView .ivInspect{min-width:0;color:var(--ink);font:600 14px/1.26 'Segoe UI',sans-serif;text-align:left;overflow-wrap:anywhere;flex:1}
+.ivInspect:hover{color:var(--jade)!important}
+.ivInspect small{display:block;font:400 12px/1.3 'Segoe UI',sans-serif;margin-top:3px}
+.ivInspect .ivId,.ivInspect .gEmpty{width:41px;height:40px;border:var(--ivrule);display:grid;place-items:center;font-size:11px;color:var(--fog);border-radius:6px;margin:0;flex-shrink:0;text-align:center}
+.ivAmount,.ivStepper,.ivAdd{border-radius:7px;color:var(--jade);font:600 14px 'Segoe UI',sans-serif;flex-shrink:0}
+.ivAmount{padding:6px 10px;background:var(--ground)}
+.ivStepper{gap:0;overflow:hidden;border:var(--ivrule);background:var(--ground)}
+.ivStepper button,.ivAdd{width:31px;height:32px;font-size:18px;display:grid;place-items:center}
+.ivStepper button:hover,.ivAdd:hover,.ivFilters button[aria-pressed=true]{color:var(--jade);background:color-mix(in srgb,var(--jade) 14%,var(--pane))}
+.ivStepper button:disabled{opacity:.35;cursor:default}
+.ivStepper input{width:38px;border-radius:0;color:var(--snow);padding:4px 1px;text-align:center;background:transparent;border:0;border-left:var(--ivrule);border-right:var(--ivrule)}
+.ivStepper input:focus{outline:1px solid var(--jade);outline-offset:-1px}
+.ivFeedback{min-height:42px}
+#ivMessage{color:var(--jade)}
+#ivMessage.ivError{color:light-dark(#a33e2d,#ffb99b)}
+#ivUndo{color:var(--brass);font-weight:600;flex-shrink:0}
+.ivShelf{border-top:var(--ivrule);padding:16px 0 12px}
+.ivShelf h3{margin-right:auto!important}
+.ivFilters{gap:1px;border:var(--ivrule);border-radius:8px;overflow:hidden}
+.ivFilters button{font-size:13px;color:var(--fog);font-weight:600;padding:7px 12px}
+#ivFind{border:var(--ivrule);border-radius:8px;font-size:13px;color:var(--ink);background:var(--pane);padding:8px 11px;width:210px}
+#ivCatalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(224px,100%),1fr));gap:9px;overflow:auto;max-height:clamp(188px,35vh,520px);padding:3px 6px 4px 2px;scrollbar-width:thin;align-content:start}
+.ivTile{border:var(--ivrule);background:var(--pane);border-radius:9px;min-height:67px;padding:9px 10px;gap:6px}
+.ivTile[draggable=true],.ivTile[draggable=true] .ivInspect{cursor:grab;user-select:none}
+.ivTile:hover{border-color:var(--jade)}
+.ivAdd{border:var(--ivrule);background:var(--ground)}
+#ivConfirm{width:min(440px,94vw);padding:24px;border:var(--ivrule);background:var(--pane);color:var(--ink);border-radius:13px}
+#ivConfirm::backdrop{background:#041719b0;backdrop-filter:blur(4px)}
+#ivView #ivConfirm h2{font-size:26px}
+#ivConfirm p{font-size:15px;margin:12px 0}
+#ivConfirm>div{justify-content:flex-end;margin-top:20px}
+@media(max-width:850px){
+ .ivBag{grid-template-columns:1fr;gap:9px}
+ .ivContents{height:auto;max-height:205px;min-height:56px}
+ #ivView .ivBag header{padding:8px 14px}
+ .ivFeedback{flex-wrap:wrap;gap:4px;padding-block:6px}
+ #ivView h3{font-size:20px}
+ #ivFind{flex:1;min-width:150px}
+ #ivCatalog{max-height:300px}
+}
+
+#ivView .ivPrimary:disabled{opacity:.55;cursor:default}

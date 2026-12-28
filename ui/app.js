@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),D=JSON.parse($('data').textContent),{places,people,obj,chapter,refs,cards,bags,gloss,ev,dialogs,cin,stat,kind,person,thing,fl}=D;
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),num=n=>String(n).padStart(2,'0'),arr=o=>Object.keys(o),uniq=x=>Array.from(new Set(x)),txt=t=>String(t).toLowerCase().replace(/[’']/g,''),find=(x,q)=>txt(q).split(/\s+/).every(t=>txt(x).includes(t)),lbl=i=>i==0?'Shared':'L'+num(i),room=i=>lbl(i)+' · '+places[i],tag=(v,c='')=>'<span class="tag '+c+'">'+esc(v)+'</span>',btn=(label,fn,cls='link')=>'<button class="'+cls+'" onclick="'+fn+'">'+esc(label)+'</button>',pop=(t,k,name,cls)=>btn(name,"openNote('"+t+"','"+k+"')",cls),token=k=>pop('line',k,cin[k]?'▶ '+k:k,cin[k]?'token filmCue':'token'),area=i=>pop('room',i,room(i),'chip mini'),item=i=>pop('item',i,'#'+i+' '+obj[i]),actor=i=>people[i]?pop('person',i,people[i]):esc('Actor '+i),route=i=>pop('card',i,cards[i][2]),goC=(i,label)=>btn(label||chapter[i],"go('"+(i>=7?'world':'routes')+"',"+i+")",'chip'),anchor=k=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[k][1]+'">'+esc(refs[k][0])+' ↗</a>';
-const views={explorer:'Path explorer',home:'Overview',brain:'Brain map',journey:'Chapters',fx:'Butterfly effect',ties:'Relationships',timeline:'Timeline',secrets:'Secrets',saves:'Save analyzer',routes:'Choices',world:'Story & background',rooms:'By location',people:'Characters & loot',after:'After a death',items:'Items',line:'Dialogue',films:'Cutscenes',raw:'Scene checks',guide:'Sources & limits'};
+const views={explorer:'Path explorer',home:'Overview',brain:'Brain map',journey:'Chapters',fx:'Butterfly effect',ties:'Relationships',timeline:'Timeline',secrets:'Secrets',saves:'Save analyzer',routes:'Choices',world:'Story & background',rooms:'By location',people:'Characters & loot',after:'After a death',items:'Items',inventory:'Live inventory',line:'Dialogue',films:'Cutscenes',raw:'Scene checks',guide:'Sources & limits'};
 const help={routes:['Player choices','Pick a scene to see the actions, character reactions and items together. Search by person, place or item.'],world:['Story & background','Some events happen once a story phase begins. Others also depend on a character surviving, a specific entrance or a timer. Those mixed cases are labelled in the entry.'],people:['Characters & loot','Open a character to see when they appear, inspect the model and find related scenes. Some characters have several forms.'],items:['Items','Open an item to rotate its model and see who carries it, where it appears and which conversations check for it.'],films:['Cutscenes','Select a film to play it and see the scenes and locations linked to it. English CC marks timed captions.'],line:['Dialogue index','Search words from the English subtitle, speaker note, character name or line ID. Play a recording here or expand References for the script checks. Voices use the local game folders.'],raw:['Scene checks','Filter by location or event type. Select a state field to see where it changes and where it is tested. These are local checks, not a complete list of conditions for reaching the scene.']};
 let view='home',state={},stack=[],page=0;const limit=35,main=$('main'),panel=$('panel');
 function listLinks(ids){return ids.map(i=>'<button class="listlink" onclick="openNote(\'card\','+i+')"><small>'+num(i+1)+'</small>'+esc(cards[i][2])+'<span>↗</span></button>').join('')}
@@ -114,13 +114,43 @@ function carriedGear(k){
 function proseItem(i){return obj[i]+' · #'+i}
 
 
-function locationLabel(ids){
- const rooms=placesOf(ids).filter(k=>!D.other.includes(+k));
- return rooms.length?rooms.slice(0,2).map(k=>places[k]).join(' · ')+(rooms.length>2?' +'+(rooms.length-2):''):''
+// A script can mention an item in a room where it cannot be collected.
+// Clothing is equipped in the bedroom via a special interaction, not -3.
+function itemLocations(k){
+ const ids=thing[k]||[];
+ const objectRooms=op=>placesOf(ids.filter(j=>{
+  const [roomId,,event,,,,preset]=ev[j];
+  return !preset&&roomId!==0&&roomId!==99&&event[0]==='O'&&event[1]===+k&&event[3]===op
+ }));
+ const found=objectRooms('-3'),placed=objectRooms('-1');
+ if(+k===25&&placed.includes(1)&&!found.includes(1))found.push(1);
+ const appears=placed.filter(i=>!found.includes(i));
+ const refs=placesOf(ids).filter(i=>!found.includes(i)&&!appears.includes(i));
+ return [['Found in',found],['Appears in',appears],['Referenced in',refs]].filter(([,rooms])=>rooms.length)
 }
-function profile(i,which){
- let isP=which=='person',ids=(isP?person[i]:thing[i])||[],primary=isP?ids.filter(j=>ev[j][2][0]=='P'):ids,subt=isP?uniq((bags[i]||[]).flatMap(([gear])=>gear.map(id=>obj[id%100]).filter(Boolean))).join(', '):holders(i).map(x=>bodyLabel(x)).join(', ');
- return '<button class="box tile galleryCard" onclick="openNote(\''+which+'\','+i+')">'+gallery.thumb(which,i)+'<span class="gCopy"><span class="cap">'+(isP?'Actor ':'Item ')+num(i)+' &nbsp; ↗</span><strong>'+esc(isP?people[i]:obj[i])+'</strong><span class="sm">'+esc(locationLabel(primary)||(isP&&i<5?'Player form':'No placement indexed'))+'</span>'+(subt?'<span class="topline sm">'+(isP?'Carried • ':'Held by • ')+esc(subt)+'</span>':'')+'</span></button>'}
+function itemLocationLinks(k){
+ return itemLocations(k).map(([label,rooms])=>
+  `<div class="itemPlaces"><strong>${label}</strong><div class="chips">${rooms.map(area).join('')}</div></div>`
+ ).join('')
+}
+function locationLabel(rooms){
+ const main=rooms.filter(k=>!D.other.includes(+k));
+ const list=main.length?main:rooms;
+ return list.slice(0,2).map(k=>places[k]).join(' · ')+(list.length>2?' +'+(list.length-2):'')
+}
+function profile(i,which,place=''){
+ const isP=which==='person';
+ const subt=isP?uniq((bags[i]||[]).flatMap(([gear])=>gear.map(id=>obj[id%100]).filter(Boolean))).join(', '):holders(i).map(x=>bodyLabel(x)).join(', ');
+ let location;
+ if(isP){
+  const rooms=placesOf((person[i]||[]).filter(j=>ev[j][2][0]==='P'));
+  location=locationLabel(rooms)||(i<5?'Player form':'No placement indexed')
+ }else{
+  const groups=itemLocations(i);
+  const group=place===''?groups[0]:groups.find(([,rooms])=>rooms.includes(+place));
+  location=group?group[0]+' '+(place===''?locationLabel(group[1]):places[place]):'No location recorded'
+ }
+ return '<button class="box tile galleryCard" onclick="openNote(\''+which+'\','+i+')">'+gallery.thumb(which,i)+'<span class="gCopy"><span class="cap">'+(isP?'Actor ':'Item ')+num(i)+' &nbsp; ↗</span><strong>'+esc(isP?people[i]:obj[i])+'</strong><span class="sm">'+esc(location)+'</span>'+(subt?'<span class="topline sm">'+(isP?'Carried • ':'Held by • ')+esc(subt)+'</span>':'')+'</span></button>'}
 function evRow(j,compact=false){
  const [i,a,e,r,m,n,p]=ev[j],[k,x,y]=e,which=k=='D'||k=='M'?token(x)+' '+(k=='D'?'<b>'+esc(sub(x)[0]||voiceName(y))+'</b> · '+esc(sub(x)[1]||'No English subtitle'):'Film cue'):k=='P'?actor(x)+' · '+esc(evName(e).split(' · ').slice(people[x]?.split(' · ').length||1).join(' · ')):k=='X'?area(x):'OAHI'.includes(k)?item(x)+' · '+esc(evName(e).slice((obj[x]||'').length+3)):pop('event',j,evName(e));
  return '<div class="atom"><div class="row"><span class="cap">'+esc(room(i))+' / '+kind[k]+'</span>'+pop('event',j,'RVA '+a+' ↗','mono link')+'</div><div>'+which+(k==='D'&&stack.at(-1)?.[1]!==x?' '+voice.button(x):'')+'</div>'+(m?'<div class="sub">'+esc(m)+'</div>':'')+(p?tag('Setup check · may be a test preset','warm'):'')+(!compact?tests(j):'')+'</div>'
@@ -145,19 +175,30 @@ function inspect(type,k){
  if(type=='room'){ids=ev.map((v,j)=>v[0]==k?j:-1).filter(j=>j>=0);let q=uniq(ids.filter(j=>ev[j][2][0]=='P').map(j=>ev[j][2][1])),to=uniq(ids.filter(j=>ev[j][2][0]=='X').map(j=>ev[j][2][1]));h='<div class="cap">Location</div><h2>'+esc(room(k))+'</h2>'+playthrough.scope('room',k)+gallery.room(k)+(D.roomguide[k]?'<p>'+btn('Compare visits and cast →',"go('rooms',"+index+")",'action')+'</p>':'')+'<div class="chips">'+q.map(x=>actor(x)).join(' · ')+'</div><p class="sm">Transition targets may include scripted moves, failure and return paths.</p><div class="chips">'+to.map(area).join('')+'</div><p>'+btn('Filter all checks to this room →',"go('raw',0,'"+k+"')")+'</p>';rs=arr(cards).filter(i=>cards[i][1].includes(index));}
  if(type=='person'||type=='item'){
  let isP=type=='person';ids=(isP?person[k]:thing[k])||[];
- h='<div class="cap">'+(isP?'Actor ':'Object ')+num(k)+'</div><h2>'+esc(isP?people[k]:obj[k])+'</h2>'+(isP?playthrough.scope('person',k)+appearances(k):'')+gallery.model(type,k);
+ h='<div class="cap">'+(isP?'Actor ':'Object ')+num(k)+'</div><h2>'+esc(isP?people[k]:obj[k])+'</h2>'+(isP?playthrough.scope('person',k)+appearances(k):itemLocationLinks(k))+gallery.model(type,k);
  if(isP){
  h+='<div class="chips">'+btn('Relationships ↗',"go('ties',"+(index||1)+")",'action')+(index>=5?btn('Compare survival checks →',"go('after',"+index+")",'chip'):'')+'</div><p></p>';
  let same=arr(people).filter(x=>x!=k&&atlas.canon(+x)===atlas.canon(+k)&&bodyLabel(k)!=="Creature");
  if(same.length)h+='<p>Other records &nbsp; '+same.map(actor).join(' · ')+'</p>';
  h+=carriedGear(k);
- }else{h+='<details><summary>Carriers and interactions</summary><p>Carried in saves &nbsp; '+(holders(k).map(actor).join(' · ')||'No holder found')+'</p>';let ts=uniq(ids.filter(j=>'HAI'.includes(ev[j][2][0])).map(j=>ev[j][2][2]));if(ts.length)h+='<p>Interactions and props &nbsp; '+ts.map(actor).join(' · ')+'</p>';h+='</details>';rs=arr(cards).filter(i=>cards[i][4].some(z=>dialogs[z]?.[1].some(v=>ids.includes(v)))||new RegExp("(^|[^0-9])"+k+"([^0-9]|$)").test(cards[i][3].flat().join(' '))&&index>9)}
- if(!isP)h+='<div class="chips topline">'+placesOf(ids).map(area).join('')+'</div>';
+ }else{
+ const carriers=holders(k),ts=uniq(ids.filter(j=>'HAI'.includes(ev[j][2][0])).map(j=>ev[j][2][2]));
+ if(carriers.length||ts.length){
+  h+='<details><summary>Carriers and interactions</summary>';
+  if(carriers.length)h+='<p>Carried in sample saves &nbsp; '+carriers.map(actor).join(' · ')+'</p>';
+  if(ts.length)h+='<p>Interactions and props &nbsp; '+ts.map(actor).join(' · ')+'</p>';
+  h+='</details>'
+ }
+ rs=arr(cards).filter(i=>cards[i][4].some(z=>dialogs[z]?.[1].some(v=>ids.includes(v)))||new RegExp("(^|[^0-9])"+k+"([^0-9]|$)").test(cards[i][3].flat().join(' '))&&index>9)}
  }
  if(['room','item','person'].includes(type)){
  let lines=uniq(ids.filter(j=>ev[j][2][0]=='D').map(j=>ev[j][2][1]));
  let a=ids.filter(j=>['P','X','M','O','H','I','A'].includes(ev[j][2][0]));
- return h+(rs.length?'<details><summary>Guide text matches · '+rs.length+'</summary>'+listLinks(rs)+'</details>':'')+'<details><summary>Placement and interaction checks · '+a.length+'</summary>'+mini(a)+'</details><details><summary>Linked dialogue · '+lines.length+'</summary>'+mini(lines,'line',10)+'</details>'}
+ if(rs.length)h+='<details><summary>Guide text matches · '+rs.length+'</summary>'+listLinks(rs)+'</details>';
+ if(a.length)h+='<details><summary>Placement and interaction checks · '+a.length+'</summary>'+mini(a)+'</details>';
+ if(lines.length)h+='<details><summary>Linked dialogue · '+lines.length+'</summary>'+mini(lines,'line',10)+'</details>';
+ return h
+ }
  if(type=='flag'){ids=fl[k]||[];let writes=ids.filter(j=>'WQ'.includes(ev[j][2][0])&&ev[j][2][1]==k),reads=ids.filter(j=>!writes.includes(j)),cross=reads.filter(j=>'DPMXHOAI'.includes(ev[j][2][0]));return '<h2>'+esc(k)+' · '+esc(gloss[k]||'State field')+'</h2><p class="sm">An offset can be reused by different rooms. Match the room and scene before interpreting a write as a prerequisite. Setup checks may not occur in normal play.</p>'+btn('Explore this field in Scene checks →',"go('raw',0,'','"+k+"')")+'<h3 class="space">Writes · '+writes.length+'</h3>'+mini(writes, 'ev',8)+'<h3 class="space">Downstream checks · '+cross.length+'</h3>'+mini(cross,'ev',12)}
  if(type=='event'){let [i,a,e,r,m,n,p]=ev[k];let nearby=[];for(let j=Math.max(index-10,0);j<Math.min(index+11,ev.length);j++)if(j!=index&&ev[j][0]==i&&ev[j][5]==n)nearby.push(j);return '<h2>'+kind[e[0]]+'</h2>'+evRow(index)+'<p class="sm">Local routine '+n+' • '+area(i)+'</p><h3 class="space">Nearby instructions</h3><p class="sm">These entries are neighbors in the compiled file. They can belong to mutually exclusive alternatives.</p>'+mini(nearby,'ev',20)}
  return h}
@@ -167,7 +208,7 @@ function previous(){if(stack.length>1){stack.pop();renderNote()}}
 function closePanel(){voice.stop();panel.close();stack=[];$('content').innerHTML=''}
 panel.addEventListener('cancel',e=>{e.preventDefault();closePanel()});panel.addEventListener('click',e=>{if(e.target==panel){let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePanel()}});
 
-function guide(){return '<h2>Sources & limits</h2><p class="intro">Dark Earth Companion · '+esc(APP.version)+' · Full spoilers for PC 1.1. The explorer shows the original guide connections. Trace path groups chains by their final approach. A link can describe an alternative, a comparison or a suggested order. It cannot certify playability.</p><div class="box"><b>Using the companion</b><p>Press Ctrl K to search or Ctrl B to toggle the sidebar. Alt + Left and Alt + Right revisit pages. The bookmark saves a scene number on this computer. The pin keeps this window above other windows where Windows permits it.</p><p>The guide is built in. Dialogue, portraits, models, locations, voices and films come from the game folder you choose in Options. The save analyzer reads one file at a time and clears the result when you leave it. This app never writes to the game or its saves.</p></div><h3 class="space">Guide research</h3><p class="intro">I compared the English text on both discs, traced location calls and read inventory records from the nine existing saves. The game and saves were left unchanged. I did not play through every combination.</p>'+
+function guide(){return '<h2>Sources & limits</h2><p class="intro">Dark Earth Companion · '+esc(APP.version)+' · Full spoilers for PC 1.1. The explorer shows the original guide connections. Trace path groups chains by their final approach. A link can describe an alternative, a comparison or a suggested order. It cannot certify playability.</p><div class="box"><b>Using the companion</b><p>Press Ctrl K to search or Ctrl B to toggle the sidebar. Alt + Left and Alt + Right revisit pages. The bookmark saves a scene number on this computer. The pin keeps this window above other windows where Windows permits it.</p><p>The guide is built in. Dialogue, portraits, models, locations, voices and films come from the game folder you choose in Options. The save analyzer reads one file at a time and clears the result when you leave it. Live inventory can change objects in the running game after you enable editing. The companion never writes to save files.</p></div><h3 class="space">Guide research</h3><p class="intro">I compared the English text on both discs, traced location calls and read inventory records from the nine existing saves. The game and saves were left unchanged. I did not play through every combination.</p>'+
 '<div class="pair"><div class="box"><div class="cap">What is covered</div><h3>'+stat[1].toLocaleString('en-US')+' of '+stat[0].toLocaleString('en-US')+' text IDs matched</h3><p>The English files contain '+stat[2].toLocaleString('en-US')+' entries including repeats. I found '+stat[5]+' distinct IDs without a matched location call, '+stat[4]+' called IDs without English text, '+stat[3]+' extra voice-file names and '+stat[7]+' text IDs without a matching voice name. Check the Dialogue filters to see them.</p><p>The route entries group related choices. They are not a count of complete playthroughs. Room order, timers, survival, previous visits and stance can combine in more ways than are described here.</p></div>'+
 '<div class="box"><div class="cap">What remains uncertain</div><h3>Reachability and silent outcomes</h3><p>Some checks have no clear name. The local trace can miss alternative conditions at a merge, calls from other routines, runtime item selection, combat behavior and timer callbacks. A text entry, a preset or a stored item alone does not establish a playable scene.</p><p>LIEU55.DLL ends at 81,920 bytes, before its declared data section. It has no matching scene directory here. No L17 scene was found. I found no English dialogue calls to index in LIEU61. The other special and duplicate modules are marked separately.</p></div></div>'+
 '<details open><summary>How to read the evidence</summary><p><b>Evidence IDs</b> open the exact English lines and actor directions. ID suffixes can be consecutive lines, different responses or both. They are not a menu of player choices. “L” and “O” in an Arkhan cue usually correspond to calm and dark variants. “G” often covers either. The code check takes precedence where they disagree.</p><p><b>Location and file numbers</b> can differ. The guide names rooms using dialogue, scene transitions and walkthroughs. A line used in a different room stays linked to its actual text source. The shared item handlers are represented once, using L01 and additional distinct calls from L33. L33, L47, L50, L53, L54 and L99 include duplicate or special content.</p><p><b>Inventory</b> comes from eight 16-bit slots per non-player record in the supplied saves. The last two digits match the object list in these records. The leading digits can distinguish instances or variants and are not interpreted as quantities. Actor 12, for example, has an unexpected crystal entry. That does not establish a safe way to collect it. Character IDs are inferred from calls and names. The printed stage notes occasionally disagree with them.</p><p><b>Checks</b> are comparisons on the forward paths to a call, retained when common to incoming branches. A past test can be followed by a state change. The short label hides much of the routine bookkeeping. Open the RVA for the raw tests. An RVA is a location in the named DLL, not a save-file offset. The location scripts also contain room setup blocks that appear to set test scenarios. They are excluded by default in Scene checks, where detected.</p><p><b>V</b> gives a hexadecimal state offset, not a fully decoded variable name. Some fields are local to the current room. <b>C</b> marks an engine check, <b>F</b> a local routine, <b>T</b> a temporary value and <b>?</b> an unresolved operand. The equals sign means equal, ≠ means different. The timer lengths in this guide are the values passed to the game. I did not verify elapsed seconds or which actions pause a timer. A queued write may occur after an action finishes. Placement calls can move existing actors, place bodies or hide actors offscreen. They do not all represent new arrivals.</p></details>'+
@@ -188,7 +229,7 @@ function change(el){state[el.id]=el.value;page=0;update()}
 function guideView(next,ch=0,place='',q=''){
  if(panel.open)closePanel();view=next;page=0;state={ch,place:String(place),q,cat:'',scope:'',stance:''};
 
- document.body.classList.toggle('brainmode',view=='brain');const extra=['timeline','secrets','saves'].includes(view);document.body.classList.toggle('deepmode',view==='fx'||view==='ties'||extra);if(extra){fieldbook.start(view,ch)}else if(view==='journey'){journey.start(ch)}else if(view==='fx'){fx.start(ch)}else if(view==='ties'){kin.start(ch)}else if(view=='brain'){brain.start(ch)}else if(view=='home')main.innerHTML=home();else if(view=='rooms'){main.innerHTML=roomPage(ch||32)}else if(view=='after'){main.innerHTML=afterPage(ch||24)}else if(view=='guide')main.innerHTML=guide();else{
+ document.body.classList.toggle('brainmode',view=='brain');const extra=['timeline','secrets','saves'].includes(view);document.body.classList.toggle('deepmode',view==='fx'||view==='ties'||extra);if(extra){fieldbook.start(view,ch)}else if(view==='journey'){journey.start(ch)}else if(view==='fx'){fx.start(ch)}else if(view==='ties'){kin.start(ch)}else if(view=='brain'){brain.start(ch)}else if(view=='home')main.innerHTML=home();else if(view=='rooms'){main.innerHTML=roomPage(ch||32)}else if(view=='after'){main.innerHTML=afterPage(ch||24)}else if(view=='inventory')liveBag.render();else if(view=='guide')main.innerHTML=guide();else{
  let cardsView=view=='routes'||view=='world',locOptions=Object.fromEntries(arr(places).filter(i=>i!='55').map(i=>[i,room(i)]));
  let cats=view==='routes'?{gear:'With items'}:view=='people'?{loot:'Carried gear',empty:'No carried gear',multi:'Multiple actor records'}:view=='items'?{own:'Carried by someone',select:'Explicit item checks',prop:'Props or interactions',none:'No linked checks'}:view=='line'?{match:'Matched calls',no:'Text without location call',missing:'Calls without text',voice:'Extra WAV names',noaudio:'Text without WAV'}:view=='raw'?kind:{};
  main.innerHTML='<div class="row"><h2>'+help[view][0]+'</h2>'+(cardsView?btn('Print this selection',"window.print()",'chip noprint'):'')+'</div><p class="intro">'+help[view][1]+'</p>'+
@@ -210,7 +251,7 @@ function update(){
   ids=ordered.filter(n=>(!ch||category(n)===+ch)&&(place===''||cards[n-1][1].includes(+place))&&(!cat||paths.hasItems(n))&&find(paths.catalogText(n-1),q));
   let last=-1;render=n=>{let prefix='';if(!ch&&last!==category(n)){last=category(n);prefix='<div class="sep"><h3>'+chapter[last]+'</h3></div>'}return prefix+paths.catalogEntry(n-1)}}
  else if(view=='people'){cls='grid';ids=arr(people).filter(i=>find([i,people[i],bagText(i)].join(' '),q)&&(place===''||(person[i]||[]).some(at))&&(!cat||(cat=='loot'?!!bags[i]:cat=='empty'?!bags[i]:arr(people).some(x=>x!=i&&bodyLabel(i)==bodyLabel(x)))));render=i=>profile(i,'person')}
- else if(view=='items'){cls='grid';ids=arr(obj).filter(i=>{let s=thing[i]||[];return find([i,obj[i],holders(i).map(x=>people[x])].join(' '),q)&&(place===''||s.some(at))&&(!cat||(cat=='own'?holders(i).length:cat=='none'?!s.length:cat=='select'?s.some(j=>ev[j][3].split('  ').includes('V19c='+i)):s.some(j=>'OHAI'.includes(ev[j][2][0]))))});render=i=>profile(i,'item')}
+ else if(view=='items'){cls='grid';ids=arr(obj).filter(i=>{let s=thing[i]||[];return find([i,obj[i],holders(i).map(x=>people[x])].join(' '),q)&&(place===''||s.some(at))&&(!cat||(cat=='own'?holders(i).length:cat=='none'?!s.length:cat=='select'?s.some(j=>ev[j][3].split('  ').includes('V19c='+i)):s.some(j=>'OHAI'.includes(ev[j][2][0]))))});render=i=>profile(i,'item',place)}
  else if(view==='films'){cls='filmList';ids=arr(cin).sort().filter(k=>cinema.matches(k,q)&&(place===''||cin[k][1].some(at)));render=cinema.tile}
  else if(view=='line'){ids=arr(dialogs).filter(k=>{let [r,x,a,f]=dialogs[k];return (!cat||({match:x.length,no:r.length&&!x.length,missing:x.length&&!r.length,voice:a&&!r.length,noaudio:r.length&&!a})[cat])&&(place===''&&!stance||x.some(at))&&(!q||find([k,r.flat().join(' '),uniq(x.map(j=>people[ev[j][2][2]])).join(' ')].join(' '),q))});render=say}
  else if(view=='raw'){ev.forEach(([i,a,e,r,m,n,p],j)=>{if(!at(j)||cat&&e[0]!=cat)return;if(!scope&&(p||D.other.includes(i)&&place==='')||scope=='test'&&!p||scope=='alt'&&!D.other.includes(i))return;if(!q||find(eventText(j),q))ids.push(j)});render=j=>evRow(j)}

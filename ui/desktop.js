@@ -37,6 +37,7 @@ const navGroups=[
 ];
 const titles={...views,rooms:'Locations',people:'Characters',raw:'Evidence',fx:'Consequences',guide:'Sources & limits'};
 const families={
+ items:[['items','Catalog'],['inventory','Live inventory']],
  journey:[['journey','Chapter guide'],['routes','All choices'],['home','Main routes']],
  timeline:[['timeline','Timeline'],['world','Story events']],
  people:[['people','Characters & loot'],['ties','Relationships']],
@@ -121,6 +122,7 @@ function go(next,ch=0,place='',q=''){
  navigate([next,ch,place,q])
 }
 function navigate(args){
+ if(view==='inventory')liveBag.stop();
  let [next,ch]=args;current=args;voice.stop();
  if(panel.open)closePanel();if(hub.open)hub.close();
  document.body.classList.remove('drawer');
@@ -140,6 +142,7 @@ function navigate(args){
  }else if(next==='explorer')main.querySelector('.emphasis')?.scrollIntoView({block:'nearest'})
 }
 document.addEventListener('keydown',e=>{
+ if($('ivConfirm')?.open){e.stopImmediatePropagation();return}
  if(playthrough.locked()){e.stopImmediatePropagation();return}
  if(settings.locked()){if(e.key==='Escape'||e.ctrlKey||e.altKey)e.stopImmediatePropagation();if(e.key==='Escape')e.preventDefault();return}
  if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(!panel.open)finder();return}
@@ -240,13 +243,28 @@ async function nativeCheck(){
   const tabs=[...$('sections').querySelectorAll('.navset > button[data-tab]')].map(b=>b.dataset.tab);
   if(tabs.length!==12||arr(views).some(k=>k!=='guide'&&!tabs.includes(parentView(k))))throw Error('sidebar');
   paths.check();playthrough.check();
+  if(itemLocations(25)[0]?.[0]!=='Found in'||itemLocations(25)[0][1][0]!==1)throw Error('bedroom clothing');
+  if(itemLocations(43)[0][1].includes(11)||itemLocations(13)[0][0]!=='Referenced in')throw Error('item references');
+  if(!profile('43','item','11').includes('Referenced in '+esc(places[11])))throw Error('item location filter');
+  for(const k of arr(obj)){
+   const rooms=itemLocations(k).flatMap(([,ids])=>ids).sort((a,b)=>a-b);
+   if(rooms.join()!==placesOf(thing[k]||[]).join())throw Error('item location coverage '+k)
+  }
+  const bedroom=main.querySelector('[data-encounter=bedroom]');
+  if(!bedroom?.open)throw Error('combat starts expanded');
+  bedroom.querySelector('summary').click();
+  if(bedroom.open)throw Error('manual combat collapse');
   main.querySelector('.nextScene').click();
+  if(!main.querySelector('[data-encounter=muldar]')?.open)throw Error('next encounter starts expanded');
   if(activeScene!==4||!main.querySelector('.actorFace'))throw Error('next encounter');
   if(!main.querySelector('#response2 .cueWhen')?.textContent.includes('dark stance'))throw Error('sentry trigger');
   if(HAS_AUDIO&&(!main.querySelector('#response1 .reply [data-sound="L02D08"]')||!main.querySelector('#response2 .reply [data-sound="L02D16"]')))throw Error('sentry playback');
   travel(-1);
   if(activeScene!==2||!main.querySelector('.laterItem'))throw Error('previous encounter');
+  if(main.querySelector('[data-encounter=bedroom]')?.open!==false)throw Error('restore manual collapse');
   for(const key of arr(views)){go(key);if(!main.textContent.trim())throw Error(key)}
+  go('inventory');
+  if(!$('ivConnection')||$('ivCatalog').children.length!==98||$('ivView').querySelector('.ivTile[draggable=true]'))throw Error('offline inventory');
   go('explorer',43);await tracePanel(43);
   if(document.querySelectorAll('.xhop').length!==2||$('via')?.options.length!==3)throw Error('trace');
   hub.close();await new Promise(r=>setTimeout(r,80));await finder();$('xq').value='Kalhi';await searchAll();

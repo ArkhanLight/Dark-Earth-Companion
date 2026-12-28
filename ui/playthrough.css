@@ -1,11 +1,11 @@
 /* Playthrough notes use the same controls on scenes, actors and rooms. */
-.runBar,.scopeTop,.runTools,.runTabs,.runBottom,.journalHead{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.runBar,.scopeTop,.runTools,.runBottom,.journalHead{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
 .runBar{margin:-5px 0 15px}
 .runBar small{color:var(--fog);font-size:12px;min-width:120px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.runLaunch,.runInfo,.runUndo,.runJump,#runJournal button{font:600 13px/1.4 'Segoe UI',sans-serif;color:var(--jade)}
+.runLaunch,.runUndo,.runJump,#runJournal button{font:600 13px/1.4 'Segoe UI',sans-serif;color:var(--jade)}
 .runLaunch,#runJournal .runLaunch{border:1px solid var(--rim);background:var(--pane);border-radius:7px;padding:7px 12px;color:var(--jade)}
 .runLaunch:hover,#runJournal .runLaunch:hover{border-color:var(--jade);text-decoration:none}
-.runUndo,.runInfo,.runJump{padding:4px 0}
+.runUndo,.runJump{padding:4px 0}
 .runJump{text-align:left}
 .runUndo:disabled,#runJournal button:disabled{opacity:.42}
 .runCheck{display:flex;align-items:center;gap:4px 9px;flex-wrap:wrap;min-width:0;font:14px/1.45 'Segoe UI',sans-serif;color:var(--snow)}
@@ -44,17 +44,19 @@
 #runJournal .journalHead{background:transparent;position:static;justify-content:space-between;padding:15px 0;border-bottom:1px solid var(--rim);color:var(--snow)}
 #runJournal h2{color:var(--snow);margin:0;font:27px Georgia,serif}
 #runJournal .journalHead button{font-size:24px;padding:0 6px}
-#runJournal .runIntro{padding:5px 0 20px;overflow:auto}
-#runJournal .runIntro p{margin:11px 0 16px}
+#runJournal .runIntro{padding:18px 0 22px;overflow:auto}
+#runJournal .runIntro strong,.runTools strong{color:var(--snow)}
+#runJournal .runIntro small{display:inline-block;margin:8px 0 0 12px;color:var(--fog);font-size:13px}
+.runTools strong{margin-right:auto}
+#runJournal .runIntro .runLaunch{background:var(--jade);border-color:transparent;color:var(--ground);padding:8px 18px}
+#runJournal .runIntro .runLaunch:hover{border-color:var(--snow)}
+#runJournal .runIntro p{margin:4px 0 16px;font-size:15px;line-height:1.55;color:var(--ink)}
 .runTools,.runBottom{padding:12px 0}
+.runTools:has(+.journalBody section){border-bottom:1px solid var(--rim);margin-bottom:10px}
 .runTools select{background:var(--ground);border-color:var(--rim);color:var(--snow);flex:1;min-width:150px;padding:6px 10px}
-.runTabs{gap:5px}
-#runJournal .runTabs button{background:var(--ground);padding:7px 12px;flex:1;border:1px solid var(--rim);border-radius:6px;color:var(--fog)}
-#runJournal .runTabs button[aria-pressed=true]{background:light-dark(#dceee8,#1b4142);border-color:var(--jade);color:var(--jade)}
 #runJournal .runNote,.journalBody small{font-size:13px;line-height:1.45;color:var(--fog);margin:10px 0 12px}
 .journalBody{min-height:40px;overflow:auto;padding-right:10px;overscroll-behavior:contain;scrollbar-width:thin}
 .journalBody .runState{margin-right:9px}
-.journalBody .runDest{font-size:15px;font-weight:600;margin:2px 0}
 .journalBody p{font-size:14px;line-height:1.5;margin:0 0 3px;color:var(--ink)}
 .runBottom{border-top:1px solid var(--rim)}
 #runJournal .runBottom button:last-child{margin-left:auto;color:var(--fog)}
@@ -63,21 +65,15 @@
  .runBar small{flex:1 0 100%}
  .runBar{gap:4px 12px}
  #runJournal{padding-inline:14px}
- .runTools,.runTabs{gap:6px}
+ .runTools{gap:6px}
 }
 @media print{.scopeLog,.runBar,#runJournal{display:none!important}}
 .runLine:not(:empty){display:block;color:light-dark(#963b21,#ffbc95);font-size:12px;font-weight:600;margin-bottom:5px}
 .runLine:empty{display:none}
-.runLinks{margin:8px 0 0;padding-left:0;list-style:none}
-.runLinks li{display:flex;align-items:baseline;gap:12px;padding:4px 0;color:var(--fog);font-size:13px;border-top:1px solid var(--rim)}
-.runLinks li .runJump{flex:0 0 38%;text-align:left;padding-block:1px}
-.runLinks li span{min-width:0}
 #runJournal .runState{font-size:13px}
-#runJournal .journalBody b{font-size:14px}
 #runJournal .journalBody p{margin:4px 0 7px}
 .runClosed .runLine{display:none}
 .reader .indexScene .runDot{white-space:normal;text-align:right;line-height:1.3}
-@media(max-width:550px){.runLinks li{display:block}.runLinks li span{display:block}}
 
 #runJournal .runDelete{color:light-dark(#963b21,#ffbcab);padding:5px 0}
 #runJournal .runDelete:hover{text-decoration:underline;text-underline-offset:3px}
@@ -92,4 +88,4 @@
 .deleteActions button{border:1px solid var(--rim);background:var(--ground);border-radius:7px;padding:8px 14px;font:600 14px/1.4 "Segoe UI",sans-serif;color:var(--jade)}
 #confirmDelete{border-color:transparent;background:light-dark(#a33e2d,#f9ad9c);color:light-dark(white,#34120d)}
 .deleteActions button:hover{border-color:currentColor;text-decoration:underline;text-underline-offset:3px}
-@media(max-width:500px){.runTools select{flex-basis:100%}.runTools{justify-content:space-between}}
+@media(max-width:500px){.runTools select,.runTools strong{flex-basis:100%}.runTools{justify-content:space-between}}

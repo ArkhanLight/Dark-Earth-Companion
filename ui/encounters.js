@@ -117,7 +117,7 @@ const encounters=(()=>{
   const steps=p.steps.map(s=>`<li data-response="${s.code}" class="${['end','fight','lost'].includes(s.stage)?'danger':''}">
    <div class="encHead"><b>${esc(s.title)}</b><button type="button" class="encSaw" data-enc-code="s${s.code}" hidden>Observed</button></div>
    <div>${esc(s.body)}</div>${lines(s)}</li>`).join('');
-  return `<details class="encGuide" data-encounter="${key}">
+  return `<details open class="encGuide" data-encounter="${key}">
    <summary>${icon('down')}<span>Warnings &amp; combat · ${esc(p.name)}</span><small data-enc-total></small></summary>
    <div class="encBody"><div class="encSide"><div class="encNote">${esc(p.note)}</div><div class="encTracker"></div></div>
    <ol>${steps}</ol></div></details>`

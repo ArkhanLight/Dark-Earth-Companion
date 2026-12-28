@@ -7,7 +7,7 @@ const playthrough=(()=>{
  const labels={locked:'Locked',changed:'Changed',open:'Possible',need:'Needs a check'};
  const rank={locked:4,need:3,open:2,changed:1};
  const journal=number=>({number,ids:[],undo:[],redo:[]});
- const empty=()=>({active:false,run:0,runs:[journal(1)],nextNumber:2});
+ const empty=()=>({active:false,run:-1,runs:[],nextNumber:1});
  // The selected index can move when another run is deleted. Its visible
  // number stays fixed, including for runs created before version 1.2.2.
  function numberRuns(data){
@@ -20,11 +20,15 @@ const playthrough=(()=>{
  }
  function withoutActiveRun(data){
   const runs=data.runs.filter((_,i)=>i!==data.run);
-  let nextNumber=data.nextNumber;
-  if(!runs.length)runs.push(journal(nextNumber++));
-  return {...data,runs,nextNumber,run:Math.min(data.run,runs.length-1)}
+  if(!runs.length)return empty();
+  return {...data,runs,run:Math.min(data.run,runs.length-1)}
  }
- let db=empty(),state,dialog,tab='log',feedback='',first=false;
+ function withNewRun(data,copy){
+  const r=journal(data.nextNumber);
+  if(copy)r.ids=[...data.runs[data.run].ids];
+  return {active:true,run:data.runs.length,runs:[...data.runs,r],nextNumber:r.number+1}
+ }
+ let db=empty(),state,dialog,feedback='';
  const run=()=>db.runs[db.run];
  const byScene=new Map();
  for(const r of records.values()){
@@ -69,11 +73,10 @@ const playthrough=(()=>{
     for(const r of db.runs)r.ids=restoreIds(r.ids)
    }
   }catch{feedback='Could not read the previous log.'}
-  state=evaluate(run().ids);
+  state=evaluate(run()?.ids??[]);
   dialog=document.createElement('dialog');
   dialog.className='desk';dialog.id='runJournal';dialog.setAttribute('aria-labelledby','runTitle');
   document.body.append(dialog);
-  dialog.addEventListener('close',()=>{first=false});
   document.addEventListener('click',e=>{
    const button=e.target.closest('[data-enc-code]');
    if(!db.active||!button||button.disabled)return;
@@ -96,7 +99,7 @@ const playthrough=(()=>{
   })
  }
  function persist(resetGroup){
-  state=evaluate(run().ids);
+  state=evaluate(run()?.ids??[]);
   state.resetGroup=resetGroup;
   try{localStorage.setItem(key,JSON.stringify(db))}
   catch{feedback='Storage is full. Changes apply only in this window.'}
@@ -106,19 +109,17 @@ const playthrough=(()=>{
   if(!db.active||!record(id))return;
   const r=run(),done=state.done.has(id);
   if(!done&&(state.status.get(id)?.type==='locked'||state.facts.has(id)))return;
-  commit(done?r.ids.filter(k=>k!==id):[...r.ids,id],(done?'Removed · ':'Recorded · ')+record(id).label)
+  commit(done?r.ids.filter(k=>k!==id):[...r.ids,id],(done?'Removed · ':'Last · ')+record(id).label)
  }
  function commit(ids,message,resetGroup){
   const r=run();
   r.undo.push(r.ids);r.undo=r.undo.slice(-100);r.redo=[];
   r.ids=ids;
-  const next=evaluate(ids);
-  const affected=new Set([...state.status.keys(),...next.status.keys()]);
-  const count=[...affected].filter(k=>!next.done.has(k)&&!next.facts.has(k)&&state.status.get(k)?.reason!==next.status.get(k)?.reason).length;
-  feedback=message+(count?'  ·  '+count+' '+(count===1?'change':'changes'):'');
+  feedback=message;
   persist(resetGroup)
  }
  function step(redo=false){
+  if(!db.active)return;
   const r=run(),from=redo?r.redo:r.undo,to=redo?r.undo:r.redo;
   if(!from.length)return;
   to.push(r.ids);r.ids=restoreIds(from.pop());
@@ -127,14 +128,21 @@ const playthrough=(()=>{
  }
  function choose(index){
   if(!db.runs[index])return;
-  db.run=+index;feedback='';persist()
+  db.run=+index;feedback='';persist();
+  if(dialog.open)focusRun()
  }
  function create(copy){
-  const r=journal(db.nextNumber++);
-  if(copy)r.ids=[...run().ids];
-  db.runs.push(r);db.run=db.runs.length-1;
-  feedback=copy?'Copied your checks. The original run is unchanged.':'Started an empty run. Your last run is saved.';
-  tab='log';persist()
+  if(copy&&!run())return;
+  db=withNewRun(db,copy);
+  feedback=copy?'Copied your checks. The original run is unchanged.':'';
+  persist();
+  if(dialog.open)focusRun()
+ }
+ function focusRun(){
+  const body=dialog.querySelector('.journalBody');
+  if(body)body.scrollTop=0;
+  const focus=dialog.querySelector('select,.runIntro .runLaunch')||dialog.querySelector('.journalHead button');
+  focus.focus()
  }
  function deleteRun(){
   if(!db.active||!dialog.open||$('deleteRunPrompt'))return;
@@ -143,7 +151,7 @@ const playthrough=(()=>{
   prompt.id='deleteRunPrompt';
   prompt.setAttribute('aria-labelledby','deleteRunTitle');
   prompt.setAttribute('aria-describedby','deleteRunDetails');
-  const after=db.runs.length===1?'A new empty run will take its place.':'Your other runs will stay unchanged.';
+  const after=db.runs.length===1?'Tracking will stop. The next run you create will be Run 1.':'Your other runs will stay unchanged.';
   prompt.innerHTML=`<h2 id="deleteRunTitle">Delete Run ${target.number}?</h2>
    <div id="deleteRunDetails"><p>This permanently removes this run’s log and undo history. ${after}</p>
    <p>Your Dark Earth save files are safe.</p></div>
@@ -160,21 +168,17 @@ const playthrough=(()=>{
     prompt.querySelector('.deleteError').textContent='Couldn’t save the change. Your run is still here.';
     return
    }
-   db=next;tab='log';state=evaluate(run().ids);
-   feedback='Deleted Run '+target.number+' · Now tracking Run '+run().number;
-   prompt.close();refresh();
-   dialog.querySelector('.journalBody').scrollTop=0;
-   dialog.querySelector('select').focus()
+   db=next;state=evaluate(run()?.ids??[]);
+   feedback=run()?'Deleted Run '+target.number+' · Now tracking Run '+run().number:'';
+   prompt.close();refresh();focusRun()
   };
   prompt.showModal()
  }
  function enable(on){
-  db.active=on;feedback='';first=false;
+  if(!run())return;
+  db.active=on;feedback='';
   if(dialog.open)dialog.close();
   persist()
- }
- function effectList(){
-  return [...state.status.values()].filter(s=>!state.done.has(s.id)&&!state.facts.has(s.id)&&s.type!=='need').sort((a,b)=>rank[b.type]-rank[a.type])
  }
  function lineText(k){
   if(!db.active)return '';
@@ -207,7 +211,8 @@ const playthrough=(()=>{
   const r=record(id);if(!r)return '';
   const done=state.done.has(id),derived=!done&&state.facts.has(id);
   const e=state.status.get(id),blocked=e?.type==='locked',disabled=!done&&(blocked||derived);
-  const text=compact?(done?'Recorded':derived?'Confirmed':blocked?'Locked':r.kind==='story'?'Seen':'Mark done'):r.label;
+  const mark=r.kind==='story'?'Seen':done?'Done':'Mark done';
+  const text=compact?(done?mark:derived?'Confirmed':blocked?'Locked':mark):r.label;
   const auto=derived&&encounters.event(state.facts.get(id));
   const reason=auto&&compact?'From the combat log':derived?'From “'+record(state.facts.get(id)).label+'”.':e?.reason;
   const mode=done||derived?'done':e?.type||'idle';
@@ -225,13 +230,11 @@ const playthrough=(()=>{
   const deaths=({16:[87],24:[55],30:[9],39:[6],47:[23],55:[13],56:[65],59:[15,26],68:[10,8],70:[86]})[n]||[];
   return [...list,...deaths.map(a=>'dead:'+a)]
  };
- const statusBanner=()=>`<button type="button" class="runLaunch" onclick="playthrough.show()">${db.active?'✓ My playthrough · '+run().ids.length:'Track my choices'}</button>`;
+ const statusBanner=()=>`<button type="button" class="runLaunch" onclick="playthrough.show()">${db.active?'My playthrough · Run '+run().number:run()?'Resume tracking':'Track my choices'}</button>`;
  function toolbar(){
   if(!db.active)return statusBanner();
-  const affected=effectList();
   const active=run().ids.at(-1),summary=feedback||(active?'Last · '+record(active).label:'Check actions as you play.');
   return `${statusBanner()}
-    <button class="runInfo" type="button" onclick="playthrough.show('changes')">${affected.length?affected.length+' affected '+(affected.length===1?'choice':'choices')+' →':'View changes →'}</button>
     <button type="button" class="runUndo" onclick="playthrough.step()" ${run().undo.length?'':'disabled'}>↶ Undo</button>
     <small role="status">${esc(summary)}</small>`
  }
@@ -286,45 +289,46 @@ const playthrough=(()=>{
   paint();if(dialog.open)draw();
   if(id&&origin)origin.querySelector('[data-log-id="'+id+'"]')?.focus({preventScroll:true})
  }
- function show(which='log'){
-  tab=which;first=!db.active;draw();
+ function show(){
+  draw();
   if(!dialog.open)dialog.showModal();
+  if(!db.active)focusRun()
  }
  function draw(){
   const scroll=dialog.querySelector('.journalBody')?.scrollTop||0;
   const heading=`<header class="journalHead"><h2 id="runTitle">My playthrough</h2><button aria-label="Close playthrough" onclick="this.closest('dialog').close()">×</button></header>`;
-  if(first){
+  const r=run();
+  if(!r){
    dialog.innerHTML=heading+`<div class="runIntro">
-    <p>Mark what you did in Path explorer, Locations or Characters. All three views share one log. Expand Warnings &amp; combat to count individual swings and confirm reactions.</p>
-    <p>Locked choices stay readable. Possible means you met a known requirement. An unmarked option may still have conditions the guide can’t verify.</p>
-    <p>The log stays on this computer. Loading a game save won’t rewind it. Use Undo or copy your run before trying another route.</p>
-    <button type="button" class="runLaunch" onclick="playthrough.enable(true)">${run().ids.length?'Resume tracking':'Start tracking'} →</button></div>`;return
+    <strong>No runs yet</strong>
+    <p>Start Run 1 to check off choices in Path explorer, Locations and Characters. You’ll see which options change or become locked as you play.</p>
+    <button class="runLaunch" type="button" onclick="playthrough.create(false)">New run</button>
+    <small>Manual tracking · Saved on this PC</small></div>`;
+   return
   }
-  const r=run(),changes=effectList();
+  if(!db.active){
+   dialog.innerHTML=heading+`<div class="runIntro">
+    <p>Tracking is hidden. Your choices are saved on this PC.</p>
+    <button class="runLaunch" type="button" onclick="playthrough.enable(true)">Resume Run ${r.number}</button></div>`;
+   return
+  }
   const history=[...r.ids].reverse().map(id=>{
    const a=record(id);
    return `<section>${a.scene?jumpButton(a.scene,title(a.scene),a.id):'<small>'+esc(a.kind==='visit'?'Location':'Character')+'</small>'}${control(id)}</section>`
   }).join('');
-  const groups=new Map();
-  for(const change of changes){
-   const key=JSON.stringify([change.source,change.type,change.reason]);
-   if(!groups.has(key))groups.set(key,[]);
-   groups.get(key).push(change)
-  }
-  const impact=[...groups.values()].map(group=>{
-   const {type,reason,source}=group[0];
-   const links=group.map(({id})=>{
-    const d=records.get(id);
-    return `<li>${jumpButton(d.scene,title(d.scene),id)}<span>${esc(d.label)}</span></li>`
-   }).join('');
-   const why=source.map(k=>esc(record(k).label)).join(' + ');
-   return `<section data-mode="${type}"><span class="runState">${labels[type]} · ${group.length}</span><b>${why}</b><p>${esc(reason)}</p><ul class="runLinks">${links}</ul></section>`
-  }).join('');
-  dialog.innerHTML=heading+`<div class="runTools"><select aria-label="Active playthrough" onchange="playthrough.choose(this.value)">${db.runs.map((r,j)=>'<option value="'+j+'" '+(j===db.run?'selected':'')+'>Run '+r.number+' · '+r.ids.length+(r.ids.length===1?' check':' checks')+'</option>').join('')}</select><button onclick="playthrough.create(true)" title="Keep this run and continue in a copy">Copy run</button><button onclick="playthrough.create(false)">New run</button><button type="button" class="runDelete" onclick="playthrough.deleteRun()" aria-haspopup="dialog">Delete run</button></div>
-    <div class="runTabs"><button aria-pressed="${tab==='log'}" onclick="playthrough.show('log')">Recorded · ${r.ids.length}</button><button aria-pressed="${tab==='changes'}" onclick="playthrough.show('changes')">What changed · ${changes.length}</button></div>
-    <p class="runNote">${tab==='log'?'Newest first. Uncheck a mistake or undo checks after reloading a save.':'Locks apply to specific actions. Possible means a known requirement is met. Other conditions can still apply.'}</p>
-    <div class="journalBody">${(tab==='changes'?impact:history)||'<p class="runNote">'+(tab==='log'?'Check an action or an outcome in the guide to start your log.':'No later changes identified from the recorded facts.')+'</p>'}</div>
-    <div class="runBottom"><button onclick="playthrough.step()" ${r.undo.length?'':'disabled'}>↶ Undo</button><button onclick="playthrough.step(true)" ${r.redo.length?'':'disabled'}>Redo ↷</button><button onclick="playthrough.enable(false)">Hide tracking</button></div>`;
+  const selector=db.runs.length===1?`<strong>Run ${r.number}</strong>`:
+   `<select aria-label="Active playthrough" onchange="playthrough.choose(this.value)">${db.runs.map((entry,j)=>
+    `<option value="${j}" ${j===db.run?'selected':''}>Run ${entry.number}</option>`).join('')}</select>`;
+  dialog.innerHTML=heading+`<div class="runTools">${selector}
+     <button onclick="playthrough.create(true)" title="Keep this run and continue in a copy">Copy run</button>
+     <button onclick="playthrough.create(false)">New run</button>
+     <button type="button" class="runDelete" onclick="playthrough.deleteRun()" aria-haspopup="dialog">Delete run</button>
+    </div>
+    <div class="journalBody">${history||'<p class="runNote">Check off actions in the guide to see them here. Changes and locks appear beside the choices they affect.</p>'}</div>
+    <div class="runBottom">
+     ${r.undo.length||r.redo.length?`<button onclick="playthrough.step()" ${r.undo.length?'':'disabled'}>↶ Undo</button><button onclick="playthrough.step(true)" ${r.redo.length?'':'disabled'}>Redo ↷</button>`:''}
+     <button onclick="playthrough.enable(false)">Hide tracking</button>
+    </div>`;
   dialog.querySelector('.journalBody').scrollTop=scroll
  }
  function check(){
@@ -335,7 +339,9 @@ const playthrough=(()=>{
   const cut=withoutActiveRun(old);
   if(old.runs.length!==3||cut.runs.length!==2||cut.runs[cut.run].number!==3||cut.runs[0]!==old.runs[0])throw Error('delete active run');
   const one=withoutActiveRun(cut),fresh=withoutActiveRun(one);
-  if(one.run!==0||fresh.runs.length!==1||fresh.runs[0].number!==4||fresh.runs[0].ids.length||fresh.runs[0].undo.length||fresh.runs[0].redo.length)throw Error('replace final run');
+  if(one.run!==0||fresh.active||fresh.runs.length||fresh.run!==-1||fresh.nextNumber!==1)throw Error('empty journal');
+  const restarted=withNewRun(fresh,false),first=restarted.runs[0];
+  if(!restarted.active||restarted.run!==0||first.number!==1||first.ids.length||first.undo.length||first.redo.length)throw Error('restart numbering');
   if(nodes.length!==250||!lifeTests.size)throw Error('playthrough coverage');
   const facts=new Set([...records.keys(),...Object.values(implies).flat()]);
   for(const [id] of Object.entries(implies))if(!records.has(id))throw Error('unknown action '+id);

@@ -4,6 +4,14 @@
 
 This unofficial guide covers the English PC 1.1 edition of *Dark Earth* (1997). It contains full story spoilers. The guide works offline. Dialogue, recordings, models, room views and movies come from your own copy of the game.
 
+## [1.3.0](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.3.0) · Live inventory
+
+- Open **Items → Live inventory** to connect to a supported English PC 1.1 game. See weapons, ammunition, other items, quantities and what Arkhan has in hand. Each connection starts read-only.
+- Opt in to experimental editing to drag objects from a 98-object catalog, add with **+**, set quantities from 1 to 99 and undo the last verified edit while the inventory and location are unchanged. Keep a separate save before editing. Adding a quest item does not complete the associated quest.
+- Opening the in-game inventory or loading a room can pause reading. The last confirmed items remain visible. Reading resumes automatically and editing stays locked until you enable it again.
+- **Warnings & combat** opens by default in Path explorer. Item locations now distinguish **Found in**, **Appears in** and **Referenced in**.
+- **My playthrough** shows a single journal. Removing the last run leaves the journal empty. Choose **New run** to start again at Run 1. Existing runs retain their numbers.
+
 ## [1.2.2](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.2.2) · Run management
 
 - Added **Delete run** next to **Copy run** and **New run**. The prompt names the run and explains what will be removed. Cancel or press Escape to keep it.

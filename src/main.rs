@@ -5,6 +5,7 @@ mod catalog;
 mod film;
 mod gallery;
 mod install;
+mod inventory;
 mod updates;
 
 use std::{sync::RwLock, time::Duration};
@@ -52,7 +53,11 @@ async fn choose_folder(state: State<'_, Companion>) -> Result<Option<String>, St
 }
 
 #[tauri::command]
-async fn save_folder(path: String, state: State<'_, Companion>) -> Result<(), String> {
+async fn save_folder(
+    path: String,
+    state: State<'_, Companion>,
+    live: State<'_, inventory::Inventory>,
+) -> Result<(), String> {
     state.editable()?;
     let _guard = state
         .changing
@@ -67,6 +72,7 @@ async fn save_folder(path: String, state: State<'_, Companion>) -> Result<(), St
         .library
         .write()
         .map_err(|_| "Could not refresh the game library.")? = next;
+    live.reset();
     Ok(())
 }
 
@@ -95,6 +101,7 @@ fn main() -> tauri::Result<()> {
             check,
         })
         .manage(updates::Pending::default())
+        .manage(inventory::Inventory::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             pin_window,
@@ -102,6 +109,7 @@ fn main() -> tauri::Result<()> {
             choose_folder,
             save_folder,
             finish_check,
+            inventory::inventory,
             updates::check_update,
             updates::download_update,
             updates::restart_updated,
