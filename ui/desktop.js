@@ -37,6 +37,7 @@ const navGroups=[
 ];
 const titles={...views,rooms:'Locations',people:'Characters',raw:'Evidence',fx:'Consequences',guide:'Sources & limits'};
 const families={
+ rooms:[['rooms','Location guide'],['teleport','Teleport']],
  items:[['items','Catalog'],['inventory','Live inventory']],
  journey:[['journey','Chapter guide'],['routes','All choices'],['home','Main routes']],
  timeline:[['timeline','Timeline'],['world','Story events']],
@@ -48,7 +49,9 @@ function parentView(key){
  return arr(families).find(p=>families[p].some(([k])=>k===key))||key
 }
 function switchView(k){
- if(k==='explorer')paths.resume();
+ if(k==='teleport'&&view==='rooms')go(k,current[1]||32);
+ else if(k==='rooms'&&view==='teleport')go(k,current[1]||32);
+ else if(k==='explorer')paths.resume();
  else if(k==='journey'&&view==='explorer')go(k,Math.min(6,paths.chapterFor(activeScene)));
  else if(k==='journey'&&view==='routes')go(k,current[1]);
  else if(k!==view)go(k)
@@ -123,6 +126,7 @@ function go(next,ch=0,place='',q=''){
 }
 function navigate(args){
  if(view==='inventory')liveBag.stop();
+ if(view==='teleport')travelDesk.stop();
  let [next,ch]=args;current=args;voice.stop();
  if(panel.open)closePanel();if(hub.open)hub.close();
  document.body.classList.remove('drawer');
@@ -293,6 +297,11 @@ async function nativeCheck(){
    })
   };
   paletteChecks(['.jtE','.jfilters .chip:not(.active)','.jfilters .active','.jrefs .chip','.noprint']);
+  go('rooms',32);switchView('teleport');
+  await travelDesk.ready();
+  if(current[1]!==32||!$('travelGo')?.disabled||!$('travelList').querySelector('[data-destination="32"]'))throw Error('offline teleport');
+  switchView('rooms');
+  if($('roomlist')?.value!=='32')throw Error('location selection');
   go('inventory');
   if(!$('ivConnection')||$('ivCatalog').children.length!==98||$('ivView').querySelector('.ivTile[draggable=true]'))throw Error('offline inventory');
   paletteChecks(['.ivTile','.ivBag>section'],'borderTopColor');

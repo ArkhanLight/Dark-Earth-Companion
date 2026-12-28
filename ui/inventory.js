@@ -189,5 +189,5 @@ function makeLiveBag(invoke){
   window.addEventListener('focus',refresh);
   timer=setInterval(refresh,600)
  }
- return {render,stop}
+ return {render,stop,syncLink:connected=>{linked=connected}}
 }

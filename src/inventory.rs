@@ -1,5 +1,7 @@
 //! Dark Earth 1.1 (English PC). The UI never supplies a process, address or raw bytes.
-//! Access is limited to the configured game and its carried object table.
+//! Both live tools use one verified link to the configured game. Their write
+//! paths are separate and only accept the specific fields each tool needs.
+pub mod teleport;
 use crate::Companion;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -335,7 +337,12 @@ impl InventoryTable for Game {
     fn screen(&self) -> Result<Screen> {
         let pid = unsafe { windows::Win32::System::Threading::GetProcessId(self.handle.0) };
         let (base, inventory, hotel, room) = modules(pid)?;
-        if base != self.base || hotel || room == 0 || self.word(0x105c78)? < 2 {
+        if base != self.base
+            || hotel
+            || room == 0
+            || self.word(0x105c78)? < 2
+            || teleport::changing_room(self)?
+        {
             return Err(WAIT.into());
         }
         // The game sets this only for the lifetime of the inventory screen.

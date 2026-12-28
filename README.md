@@ -14,12 +14,22 @@ An unofficial Windows guide to **Dark Earth** (1997), written for the English PC
 
 **Use guide only** opens the guide without a game installation. You can connect a folder later. Game text, voice recordings, cutscenes, portraits, models and room images come from your own copy. The app reads these files locally. It does not write to game files or saves. The optional Live inventory editor can change the running game.
 
+## Teleport
+
+1. **Save in a separate slot** and wait until Arkhan can move freely. Close menus and put away any weapon.
+2. Open **Locations → Teleport**. Choose **Connect to game** if you have not already connected through Live inventory.
+3. Pick a destination and review the doorway. Only the **Teleport to…** button requests travel. The companion checks which room Dark Earth actually loaded before reporting arrival.
+
+This experimental tool asks the running English PC 1.1 game to change rooms. A room’s own script determines Arkhan’s placement, characters and events. Travel can bypass story steps, start a scene immediately or leave you stuck. Reload your separate save to go back. The companion does not write save files, install game assets or add journal entries.
+
+There are 29 selected destinations. **Missing files** means the game cannot load all the required room data from its main folder. For example, the guide can show Konkalite prison from `Disk 2/datas/L32`, but the game needs that room under `datas/L32` in the active installation. Use your normal game setup with the appropriate disc data and reopen the tab. Special transitions, underwater sequences and the ending are excluded.
+
 ## Live inventory
 
 **Save in a separate slot before editing.** Editing is experimental. Reading was checked against a running game. Adding objects, changing quantities and undoing edits were tested with a disposable inventory.
 
 1. Select the folder with your English **Dark Earth 1.1** installation in **Options**. Start the game and load a save.
-2. Open **Items → Live inventory → Connect to game**. Connecting reads what Arkhan carries. Weapons include ammunition. Items in hand are marked. The companion writes only when you edit an item or choose Undo.
+2. Open **Items → Live inventory → Connect to game**. Connecting reads what Arkhan carries. Weapons include ammunition. Items in hand are marked. The inventory tool writes only when you edit an item or choose Undo.
 3. Drag an object from the catalog onto the inventory, or click its **+** button. The guide puts it in the appropriate section. Use **−** and **+** or enter a quantity from 1 to 99 and press **Enter**.
 4. Changes apply immediately. **Undo** reverses the latest edit while the inventory and location are unchanged. Save in Dark Earth to keep the result. Use **Disconnect** to end the link.
 
@@ -73,7 +83,7 @@ In **Items**, **Found in** links to locations with a pickup or a known way to ob
 
 ## Track a playthrough
 
-Choose **Track my choices → New run** to start Run 1. The guide explains when something you recorded changes a reaction or closes a route. Locations, characters and Path explorer share one log. Tracking is optional and manual. In **Warnings & combat**, record each swing as a hit or miss. Choose **Saw this** to confirm a reaction and **✓ Seen** to uncheck it. **Reset attempts** clears the swing count while preserving your reactions and visits. Use **Delete run** beside **Copy run** and **New run** to remove a run after confirmation. Other runs keep their numbers. After deleting your last run, tracking stays off until you choose **New run** to start again at Run 1. See [My playthrough](PLAYTHROUGH.md) for a worked example and the limits of these rules.
+Choose **Track my choices → New run** to start Run 1. The guide explains when something you recorded changes a reaction or closes a route. Locations, characters and Path explorer share one log. Tracking is optional and manual. In **Warnings & combat**, record each swing as a hit or miss. Choose **Saw this** to confirm a reaction and **✓ Seen** to uncheck it. **Reset attempts** clears the swing count while preserving your reactions and combat history for leaving and returning. Use **Delete run** beside **Copy run** and **New run** to remove a run after confirmation. Other runs keep their numbers. After deleting your last run, tracking stays off until you choose **New run** to start again at Run 1. See [My playthrough](PLAYTHROUGH.md) for a worked example and the limits of these rules.
 
 ## Build from source
 
@@ -86,7 +96,7 @@ cargo build --locked --release
 
 Run `target\release\dark-earth-companion.exe`. To include local media checks, set `DARK_EARTH_DIR` to your game folder before running the tests. The executable also has a hidden `--check` smoke test which uses a separate WebView profile and exits with code zero on success.
 
-The `src` folder contains the Tauri 2 Rust host, search index, read-only media decoders and the Windows live inventory integration. The `ui` folder contains the desktop interface. The `data` folder contains the guide, script references and action-to-reaction links. The repository and Windows download omit the original game media, dialogue transcripts and save files.
+The `src` folder contains the Tauri 2 Rust host, search index, read-only media decoders and the Windows live inventory and teleport integration. The `ui` folder contains the desktop interface. The `data` folder contains the guide, script references and action-to-reaction links. The repository and Windows download omit the original game media, dialogue transcripts and save files.
 
 See [Publishing a release](docs/releasing.md) for maintainer-only signing and publishing instructions.
 

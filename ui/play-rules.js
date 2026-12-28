@@ -42,7 +42,6 @@ const playRules=(()=>{
   // Alternate records for the same person share one status.
   if(+id>4)add('dead:'+id,title+' died',0,[+id],[],'death')
  }
- for(const [id] of Object.entries(D.roomguide))add('visit:'+id,'Visited '+places[id],0,[],[id],'visit');
  const facts=[
   ['hospital',43,'Thanandar died at the hospital',[24]],
   ['zed',48,'Zed transformed when I opened the cell',[27]],

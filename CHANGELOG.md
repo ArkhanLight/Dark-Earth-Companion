@@ -6,6 +6,8 @@ This unofficial guide covers the English PC 1.1 edition of *Dark Earth* (1997). 
 
 ## Unreleased
 
+- **Locations → Teleport** can move Arkhan through 29 selected entrances when the game has the required room files. The tab shares the Live inventory connection and confirms arrival.
+- The Locations tab now tracks choices without asking you to mark each room as visited. Old visits no longer clutter the journal or undo history.
 - Theme colors now apply to chapter cards, filters, item previews, inventory controls, maps and dialogs. Light mode has clearer labels in the timeline and Field Notes. Jade remains the first-launch default and saved choices are preserved.
 
 ## [1.3.1](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.3.1) · Inventory sync and automatic follow-ups

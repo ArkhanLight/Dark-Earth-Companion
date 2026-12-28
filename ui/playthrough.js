@@ -65,12 +65,24 @@ const playthrough=(()=>{
  function restoreIds(ids){
   return encounters.uniqueResponses(uniq(ids.filter(id=>record(id))))
  }
+ // Retire location checkboxes from old logs, including undo and redo snapshots.
+ // Collapse adjacent duplicates so a removed visit never consumes an undo.
+ function restoreRun(r){
+  r.ids=restoreIds(r.ids);
+  for(const stack of ['undo','redo']){
+   let last=r.ids;
+   r[stack]=r[stack].reverse().map(restoreIds).filter(ids=>{
+    if(ids.length===last.length&&ids.every((id,i)=>id===last[i]))return false;
+    last=ids;return true
+   }).reverse()
+  }
+ }
  function init(){
   try{
    const stored=JSON.parse(localStorage.getItem(key));
    if(stored?.runs?.[stored.run]&&stored.runs.every(r=>Array.isArray(r.ids)&&Array.isArray(r.undo)&&Array.isArray(r.redo))){
     db=stored;db.run=Number(db.run);numberRuns(db);
-    for(const r of db.runs)r.ids=restoreIds(r.ids)
+    db.runs.forEach(restoreRun)
    }
   }catch{feedback='Could not read the previous log.'}
   state=evaluate(run()?.ids??[]);
@@ -249,7 +261,7 @@ const playthrough=(()=>{
  function contextual(kind,raw,isOpen){
   if(!db.active)return statusBanner();
   const person=kind==='person',id=person?canonical(raw):+raw;
-  const head=person?(id===1?[]:['met:'+id,'dead:'+id]):['visit:'+id];
+  const head=person&&id!==1?['met:'+id,'dead:'+id]:[];
   const rows=[...records.values()].filter(r=>r.scene&&(person?r.actors:r.places).includes(id));
   const groups=uniq(rows.map(r=>r.scene)).sort((a,b)=>D.play.order.flat().indexOf(a)-D.play.order.flat().indexOf(b));
   const count=rows.filter(r=>state.done.has(r.id)).length;
@@ -314,7 +326,7 @@ const playthrough=(()=>{
   }
   const history=[...r.ids].reverse().map(id=>{
    const a=record(id);
-   return `<section>${a.scene?jumpButton(a.scene,title(a.scene),a.id):'<small>'+esc(a.kind==='visit'?'Location':'Character')+'</small>'}${control(id)}</section>`
+   return `<section>${a.scene?jumpButton(a.scene,title(a.scene),a.id):'<small>Character</small>'}${control(id)}</section>`
   }).join('');
   const selector=db.runs.length===1?`<strong>Run ${r.number}</strong>`:
    `<select aria-label="Active playthrough" onchange="playthrough.choose(this.value)">${db.runs.map((entry,j)=>
@@ -334,6 +346,9 @@ const playthrough=(()=>{
  function check(){
   const nodes=[...records.values()].filter(r=>r.kind==='action'||r.kind==='story');
   encounters.check(evaluate);
+  const legacy={ids:['2.1','visit:32'],undo:[[],['2.1']],redo:[['2.1','visit:32','4.1'],['2.1','visit:32']]};
+  restoreRun(legacy);
+  if(legacy.ids.join()!=='2.1'||legacy.undo.length!==1||legacy.redo.length!==1||legacy.redo[0].join()!=='2.1,4.1')throw Error('legacy location checks');
   const old={run:1,runs:[{ids:['2.1']},{ids:['2.2']},{ids:['4.1']}]};
   numberRuns(old);
   const cut=withoutActiveRun(old);

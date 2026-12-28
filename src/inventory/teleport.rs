@@ -1,0 +1,438 @@
+//! Travel via the English 1.1 engine's pending room request. Dark Earth
+//! unloads the old room, loads the destination and runs its entrance script.
+//! The live room number, actor coordinates and story flags are never patched.
+use super::*;
+
+// (destination, doorway to enter from). Avoid forced story scenes, transit
+// scripts, underwater transitions and alternate or incomplete room modules.
+// L24 can force Arkhan's transformation, L34 can set a combat target at
+// entry and L46 starts the scripted ladder sequence. Allow leaving once free.
+const DOORS: &[(u8, u8)] = &[
+    (1, 2),
+    (2, 1),
+    (3, 2),
+    (4, 3),
+    (5, 45),
+    (6, 2),
+    (7, 2),
+    (8, 2),
+    (9, 2),
+    (10, 8),
+    (11, 10),
+    (12, 11),
+    (14, 10),
+    (15, 14),
+    (16, 19),
+    (18, 48),
+    (19, 14),
+    (20, 10),
+    (23, 10),
+    (25, 23),
+    (27, 20),
+    (28, 27),
+    (29, 27),
+    (30, 48),
+    (31, 30),
+    (32, 31),
+    (45, 3),
+    (48, 19),
+    (49, 48),
+];
+const ROOM: usize = 0xb7b04;
+const FRAME: usize = 0x105c78;
+const SCRIPT: usize = 0x105c40;
+const IDLE: u32 = u32::MAX;
+pub(super) fn changing_room(game: &Game) -> Result<bool> {
+    Ok(game.word(Field::Request as usize)? != IDLE)
+}
+const BUSY: &str =
+    "Wait until Arkhan can move freely. Close menus, finish dialogue and sheathe any weapon.";
+const CHANGED: &str = "The game changed. Check Arkhan’s location and try again.";
+const MISSING: &str = "Room files missing from the game’s main folder. Travel is unavailable.";
+
+// Only these four 32-bit data fields have a write path. Request must be last.
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(usize)]
+enum Field {
+    Entrance = SCRIPT + 0x18,
+    CameraCopy = 0x106bd0,
+    Camera = 0xb3064,
+    Request = 0xb7278,
+}
+use Field::*;
+
+fn door(target: u8) -> Option<u8> {
+    DOORS
+        .iter()
+        .find(|&&(id, _)| id == target)
+        .map(|&(_, from)| from)
+}
+
+fn files(root: &Path, id: u8) -> bool {
+    let name = format!("L{id:02}");
+    let dir = root.join("datas").join(&name);
+    // The guide also searches Disk 2. The game expects these files directly
+    // under datas and stops at a Libsys error if they are absent.
+    let present = |p: PathBuf| p.metadata().is_ok_and(|m| m.is_file() && m.len() > 0);
+    if !present(root.join(format!("LIEU{id:02}.DLL")))
+        || !present(dir.join(format!("{name}.DAT")))
+        || !present(dir.join(format!("{name}.INF")))
+    {
+        return false;
+    }
+    // A room preview alone isn't enough. Check the original camera backgrounds,
+    // depth and lighting data, and palettes before asking the game to load it.
+    static CAMERAS: std::sync::LazyLock<std::collections::HashMap<u8, Vec<String>>> =
+        std::sync::LazyLock::new(|| {
+            serde_json::from_str(include_str!("../../data/cameras.json")).unwrap()
+        });
+    CAMERAS.get(&id).is_some_and(|keys| {
+        !keys.is_empty()
+            && keys.iter().all(|key| {
+                let images = dir.join("IMAGES");
+                if !present(images.join(format!("{key}.CIF"))) {
+                    return false;
+                }
+                if !key.starts_with("FL") || !key.ends_with("L0") {
+                    return true;
+                }
+                present(images.join(format!("Z{}.CIF", &key[1..])))
+                    && present(images.join(format!("L{}.CIF", &key[1..])))
+                    && present(dir.join(format!("PAL/{key}.GRD")))
+                    && present(dir.join(format!("PAL/{key}.MAP")))
+            })
+    })
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Origin {
+    room: u8,
+    form: u32,
+    camera: u32,
+}
+
+impl Origin {
+    fn revision(self, link: &Link) -> String {
+        format!(
+            "{}-{}-{}-{}",
+            link.token(),
+            self.room,
+            self.form,
+            self.camera
+        )
+    }
+}
+
+trait Travel {
+    fn get(&self, field: Field) -> Result<u32>;
+    fn set(&self, field: Field, value: u32) -> Result<()>;
+    fn same_room(&self, origin: Origin) -> Result<bool>;
+    fn can_restore(&self, origin: Origin) -> Result<bool>;
+
+    fn request(&self, origin: Origin, target: u8) -> Result<()> {
+        let from = door(target).ok_or("Unsupported destination.")?;
+        if origin.room == target {
+            return Err("Arkhan is already here.".into());
+        }
+        let fields = [
+            (Entrance, u32::from(origin.room), u32::from(from)),
+            (CameraCopy, origin.camera, 0),
+            (Camera, origin.camera, 0),
+        ];
+        let mut prepared = 0;
+        let result = (|| {
+            if !self.same_room(origin)? {
+                return Err(CHANGED.into());
+            }
+            for (field, old, new) in fields {
+                if self.get(field)? != old || self.get(Request)? != IDLE {
+                    return Err(CHANGED.into());
+                }
+                if old != new {
+                    self.set(field, new)?;
+                }
+                prepared += 1;
+            }
+            // Never replace another transition or publish a half-prepared request.
+            for (field, _, new) in fields {
+                if self.get(field)? != new {
+                    return Err(CHANGED.into());
+                }
+            }
+            if !self.same_room(origin)? || self.get(Request)? != IDLE {
+                return Err(CHANGED.into());
+            }
+            self.set(Request, u32::from(target))
+        })();
+        // Roll back our preparation only before the game takes ownership.
+        if result.is_err() && prepared != 0 && self.can_restore(origin).unwrap_or(false) {
+            for &(field, old, new) in fields[..prepared].iter().rev() {
+                if old != new && self.get(field)? == new && self.get(Request)? == IDLE {
+                    self.set(field, old)?;
+                }
+            }
+        }
+        result
+    }
+}
+
+impl Travel for Game {
+    fn get(&self, field: Field) -> Result<u32> {
+        self.word(field as usize)
+    }
+    fn set(&self, field: Field, value: u32) -> Result<()> {
+        let mut written = 0;
+        let bytes = value.to_le_bytes();
+        unsafe {
+            WriteProcessMemory(
+                self.handle.0,
+                (self.base + field as usize) as *mut _,
+                bytes.as_ptr().cast(),
+                bytes.len(),
+                Some(&mut written),
+            )
+        }
+        .map_err(|_| "Windows could not request travel. Check the game before saving.")?;
+        if written != bytes.len() {
+            return Err("Incomplete travel request. Reload your separate save.".into());
+        }
+        Ok(())
+    }
+    fn can_restore(&self, origin: Origin) -> Result<bool> {
+        Ok(self.word(ROOM)? == u32::from(origin.room)
+            && self.word(SCRIPT + 0x194)? == origin.form
+            && self.word(0xb33f0)? == 0
+            && self.word(0xdd9b4)? == 1
+            && self.word(0xb52e0)? == 0
+            && self.get(Request)? == IDLE)
+    }
+    fn same_room(&self, origin: Origin) -> Result<bool> {
+        Ok(self.can_restore(origin)?
+            && self.read::<12>(SCRIPT + 0xc)? == [0; 12] // interact, weapon, attack
+            && self.read::<8>(SCRIPT + 0x30)? == [0; 8]) // action lock, combat target
+    }
+}
+
+impl Game {
+    fn location(&self) -> Result<u8> {
+        let screen = self.screen()?;
+        if screen.inventory {
+            return Err("Close the game’s inventory to teleport.".into());
+        }
+        if self.get(Request)? != IDLE
+            || self.word(ROOM)? != u32::from(screen.room)
+            || self.get(Entrance)? != u32::from(screen.room)
+        {
+            return Err("Waiting for the room to finish loading.".into());
+        }
+        Ok(screen.room)
+    }
+    fn origin(&self, room: u8) -> Result<Origin> {
+        let origin = Origin {
+            room,
+            form: self.word(SCRIPT + 0x194)?,
+            camera: self.get(Camera)?,
+        };
+        if (door(room).is_none() && !matches!(room, 21 | 24 | 34 | 46)) || origin.form > 3 {
+            return Err("Return to an ordinary city location before teleporting.".into());
+        }
+        if origin.camera > 255
+            || self.get(CameraCopy)? != origin.camera
+            || !self.same_room(origin)?
+        {
+            return Err(BUSY.into());
+        }
+        Ok(origin)
+    }
+}
+
+fn travel(link: &mut Link, root: &Path, target: u8, revision: &str) -> Result<Value> {
+    if door(target).is_none() || !files(root, target) {
+        return Err(MISSING.into());
+    }
+    let game = link.game(root, true)?;
+    // Verify the live dispatch loop and room loader, in addition to the file hash.
+    if game.read::<7>(0x612c1)? != [0x83, 0x3d, 0x78, 0x72, 0x4b, 0, 0xff]
+        || game.read::<6>(0x6130b)? != [0x8b, 0x0d, 0x78, 0x72, 0x4b, 0]
+    {
+        return Err(UNSUPPORTED.into());
+    }
+    let origin = game.origin(game.location()?)?;
+    if revision != origin.revision(link) {
+        return Err(CHANGED.into());
+    }
+    let frame = game.word(FRAME)?;
+    std::thread::sleep(Duration::from_millis(140));
+    if game.word(FRAME)? <= frame {
+        return Err("Resume Dark Earth and close its menu before teleporting.".into());
+    }
+    if game.origin(game.location()?)? != origin {
+        return Err(CHANGED.into());
+    }
+    link.undo = None;
+    link.generation += 1;
+    game.request(origin, target)?;
+    // Only the read side can confirm arrival. Never resend on timeout.
+    Ok(json!({"requested":target}))
+}
+
+#[tauri::command]
+pub async fn teleport(
+    app: tauri::AppHandle,
+    state: State<'_, Companion>,
+    action: String,
+    target: u8,
+    revision: String,
+) -> Result<Value> {
+    use tauri::Manager;
+    if action != "list" {
+        state.editable()?
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<Companion>();
+        let lib = state.library.read().map_err(|_| GONE)?;
+        let store = app.state::<Inventory>();
+        let mut slot = store.0.lock().map_err(|_| GONE)?;
+        if action == "list" {
+            let rooms: Vec<_> = DOORS.iter().map(|&(id, from)| {
+                json!({"id":id,"from":from,"available":lib.root.as_deref().is_some_and(|p|files(p,id))})
+            }).collect();
+            return Ok(json!({"rooms":rooms,"linked":slot.is_some(),"installed":lib.root.is_some()}));
+        }
+        let root = lib.root.as_deref().ok_or("Choose your game folder in Options first.")?;
+        if action == "connect" && slot.is_none() { *slot = Some(Link::connect(root)?); }
+        let link = slot.as_mut().ok_or("Connect to your game first.")?;
+        if action == "move" { return travel(link,root,target,&revision) }
+        if !matches!(action.as_str(),"status"|"connect") {return Err("Unknown travel action.".into())}
+        let game = match link.game(root,false) {
+            Ok(game) => game,
+            Err(e) => { *slot = None; return Err(e) }
+        };
+        let room = match game.location() {
+            Ok(room) => room,
+            Err(e) => return Ok(json!({"message":e})),
+        };
+        match game.origin(room) {
+            Ok(origin) => Ok(json!({"room":room,"revision":origin.revision(link)})),
+            Err(e) => Ok(json!({"room":room,"message":e})),
+        }
+    }).await.map_err(|_| "Could not check the current location.")?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::{Cell, RefCell};
+
+    const SOURCE: Origin = Origin {
+        room: 1,
+        form: 1,
+        camera: 3,
+    };
+    struct Replica {
+        entrance: Cell<u32>,
+        camera: Cell<u32>,
+        mirror: Cell<u32>,
+        request: Cell<u32>,
+        interrupted: Cell<bool>,
+        fail: Option<Field>,
+        log: RefCell<Vec<(Field, u32)>>,
+    }
+    impl Default for Replica {
+        fn default() -> Self {
+            Self {
+                entrance: Cell::new(1),
+                camera: Cell::new(3),
+                mirror: Cell::new(3),
+                request: Cell::new(IDLE),
+                interrupted: Cell::new(false),
+                fail: None,
+                log: RefCell::default(),
+            }
+        }
+    }
+    impl Replica {
+        fn field(&self, field: Field) -> &Cell<u32> {
+            match field {
+                Entrance => &self.entrance,
+                CameraCopy => &self.mirror,
+                Camera => &self.camera,
+                Request => &self.request,
+            }
+        }
+    }
+    impl Travel for Replica {
+        fn get(&self, field: Field) -> Result<u32> {
+            Ok(self.field(field).get())
+        }
+        fn set(&self, field: Field, value: u32) -> Result<()> {
+            if self.fail == Some(field) {
+                return Err("Stopped".into());
+            }
+            self.log.borrow_mut().push((field, value));
+            self.field(field).set(value);
+            Ok(())
+        }
+        fn same_room(&self, origin: Origin) -> Result<bool> {
+            Ok(!self.interrupted.get() && self.can_restore(origin)?)
+        }
+        fn can_restore(&self, origin: Origin) -> Result<bool> {
+            Ok(origin == SOURCE && self.request.get() == IDLE)
+        }
+    }
+
+    #[test]
+    fn only_a_valid_door_can_publish_a_request() {
+        let room = Replica::default();
+        for target in [0, 1, 24, 34, 35, 43, 46, 52, 55, 99, 255] {
+            assert!(room.request(SOURCE, target).is_err());
+        }
+        room.interrupted.set(true);
+        assert!(room.request(SOURCE, 32).is_err());
+        room.interrupted.set(false);
+        room.request.set(6);
+        assert!(room.request(SOURCE, 32).is_err());
+        assert_eq!(room.request.get(), 6);
+        assert!(room.log.borrow().is_empty());
+        room.request.set(IDLE);
+        room.request(SOURCE, 32).unwrap();
+        assert_eq!(
+            *room.log.borrow(),
+            [(Entrance, 31), (CameraCopy, 0), (Camera, 0), (Request, 32)]
+        );
+        assert!(room.request(SOURCE, 2).is_err());
+        assert_eq!(room.request.get(), 32);
+    }
+
+    #[test]
+    fn failure_before_dispatch_restores_the_original_door_and_camera() {
+        for field in [Entrance, CameraCopy, Camera, Request] {
+            let room = Replica {
+                fail: Some(field),
+                ..Default::default()
+            };
+            assert!(room.request(SOURCE, 32).is_err());
+            assert_eq!(room.entrance.get(), 1);
+            assert_eq!(room.camera.get(), 3);
+            assert_eq!(room.mirror.get(), 3);
+            assert_eq!(room.request.get(), IDLE);
+        }
+    }
+
+    #[test]
+    fn every_destination_has_an_incoming_game_transition() {
+        let guide = crate::catalog::guide_data();
+        let routes = guide["ev"].as_array().unwrap();
+        let mut seen = std::collections::HashSet::new();
+        for &(room, from) in DOORS {
+            assert!(seen.insert(room));
+            assert_ne!(from, room);
+            assert!(guide["roomguide"][room.to_string()].is_array());
+            assert!(
+                routes
+                    .iter()
+                    .any(|e| e[0] == from && e[2][0] == "X" && e[2][1] == room)
+            );
+        }
+    }
+}

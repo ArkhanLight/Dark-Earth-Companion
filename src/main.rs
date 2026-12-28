@@ -110,6 +110,7 @@ fn main() -> tauri::Result<()> {
             save_folder,
             finish_check,
             inventory::inventory,
+            inventory::teleport::teleport,
             updates::check_update,
             updates::download_update,
             updates::restart_updated,

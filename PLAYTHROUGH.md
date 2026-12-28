@@ -25,7 +25,7 @@ Older checkmarks carry over without adding hits. Earlier attempts with unknown c
 ## Use it while playing
 
 - **Path explorer** has 250 checkable action and story rows. A separate outcome check appears when an action alone cannot establish what happened.
-- **Locations** lets you mark a visit and expand related choices. **Characters** lets you log meetings, deaths and related actions. Opening a page never records a visit.
+- **Locations** lists the choices you can record in each room. **Characters** lets you log meetings, deaths and related actions. The journal skips location visits, including old visit checkboxes.
 - The same log drives all three views. A scene can have some actions locked while others remain possible. **Changed** points to a different reaction. **Needs a check** means an earlier condition is unconfirmed. **Possible** means a known requirement is met. A neutral checkbox is not a guarantee of availability.
 - For dialogue, a recorded death affects the label when every indexed call for that line has the same named life or death check. Mixed calls stay unlabelled. Playing a recording never changes your progress.
 - **My playthrough** lists the actions in your current run, newest first. The guide shows consequences alongside affected choices. Select a scene to jump to it. Uncheck an individual entry to correct it, or use **Undo** and **Redo** for the most recent 100 edits in that run.
