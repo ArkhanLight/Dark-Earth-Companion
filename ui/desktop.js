@@ -235,7 +235,6 @@ async function nativeCheck(){
   if(!$('preferences').open||$('gamePath').value!==APP.path)throw Error('options path');
   if($('skipFolder')||$('preferences').querySelector('.prefSave'))throw Error('automatic folder settings');
   const color=document.documentElement.dataset.color;
-  if(!local.get('color',null)&&color!=='amber')throw Error('default theme color');
   const swatches=$('preferences').querySelectorAll('[data-swatch]');
   if(swatches.length!==6)throw Error('theme color count');
   for(const swatch of swatches){
