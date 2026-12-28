@@ -4,6 +4,10 @@
 
 This unofficial guide covers the English PC 1.1 edition of *Dark Earth* (1997). It contains full story spoilers. The guide works offline. Dialogue, recordings, models, room views and movies come from your own copy of the game.
 
+## Unreleased
+
+- Amber is now the default theme color. Existing color and light or dark mode choices are preserved.
+
 ## [1.3.1](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.3.1) · Inventory sync and automatic follow-ups
 
 - Fixed a persistent “Connected · Paused” message after returning to gameplay with a valid inventory.

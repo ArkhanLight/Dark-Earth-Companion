@@ -1,14 +1,15 @@
 // Folder changes rebuild the native search and media indexes. Theme changes are instant.
 const settings=(()=>{
  let box,busy=false,timer=0;
+ const defaultColor='amber';
  const colors={jade:'Jade',blue:'Ocean',violet:'Violet',amber:'Amber',rose:'Rose',sage:'Sage'};
  function color(name){
-  if(!Object.hasOwn(colors,name))name='jade';
+  if(!Object.hasOwn(colors,name))name=defaultColor;
   document.documentElement.dataset.color=name;
   box?.querySelectorAll('[data-swatch]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swatch===name)));
   if($('colorName'))$('colorName').textContent=colors[name]
  }
- const chosen=()=>local.get('color','jade');
+ const chosen=()=>local.get('color',defaultColor);
  const theme=()=>local.get('theme','dark')==='light'?'light':'dark';
  function apply(mode){
   document.documentElement.dataset.theme=mode;

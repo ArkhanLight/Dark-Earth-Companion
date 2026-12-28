@@ -151,7 +151,7 @@ fn main() -> tauri::Result<()> {
             .min_inner_size(480., 440.)
             .visible(!check)
             .theme(Some(Theme::Dark))
-            .background_color(Color(11, 28, 33, 255))
+            .background_color(Color(34, 29, 27, 255))
             .data_directory(dir)
             .disable_drag_drop_handler()
             .on_navigation(local_page)
