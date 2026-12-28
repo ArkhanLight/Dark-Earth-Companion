@@ -144,7 +144,7 @@ function navigate(args){
 document.addEventListener('keydown',e=>{
  if($('ivConfirm')?.open){e.stopImmediatePropagation();return}
  if(playthrough.locked()){e.stopImmediatePropagation();return}
- if(settings.locked()){if(e.key==='Escape'||e.ctrlKey||e.altKey)e.stopImmediatePropagation();if(e.key==='Escape')e.preventDefault();return}
+ if(settings.locked()){if(e.key==='Escape'||e.ctrlKey||e.altKey)e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();$('preferences').querySelector('.prefClose')?.click()}return}
  if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(!panel.open)finder();return}
  if(e.ctrlKey&&e.key.toLowerCase()==='b'){e.preventDefault();$('fold').click();return}
  if(e.key==='Escape'&&hub.open){e.preventDefault();e.stopImmediatePropagation();hub.close();return}
@@ -233,6 +233,15 @@ async function nativeCheck(){
  try{
   settings.open(false);
   if(!$('preferences').open||$('gamePath').value!==APP.path)throw Error('options path');
+  if($('skipFolder')||$('preferences').querySelector('.prefSave'))throw Error('automatic folder settings');
+  const color=document.documentElement.dataset.color;
+  const swatches=$('preferences').querySelectorAll('[data-swatch]');
+  if(swatches.length!==6)throw Error('theme color count');
+  for(const swatch of swatches){
+   swatch.click();
+   if(document.documentElement.dataset.color!==swatch.dataset.swatch||swatch.getAttribute('aria-pressed')!=='true')throw Error('theme color')
+  }
+  $('preferences').querySelector('[data-swatch="'+color+'"]').click();
   const mode=document.documentElement.dataset.theme;
   document.querySelector('[data-mode=light]').click();
   if(document.documentElement.dataset.theme!=='light')throw Error('light mode');

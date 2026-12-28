@@ -6,7 +6,7 @@
       1
     ],
     "name": "Kalhi in the bedroom",
-    "note": "A warning can mean two things. The danger starts with a repeat attack while armed.",
+    "note": "Aiming and the first attack can sound identical. After a registered attack, an armed repeat can trigger a game over.",
     "group": "bedroom",
     "steps": [
       {
@@ -38,7 +38,7 @@
       {
         "code": "armed",
         "title": "Attack again with a weapon",
-        "body": "Kalhi pleads, Arkhan threatens her and she calls for help. Stop before the cry. Leaving or sheathing is not a confirmed reset.",
+        "body": "Kalhi may plead first. Arkhan threatens her, then she cries for help. The cry triggers Phedoria’s intervention.",
         "cues": [
           "L01D43A",
           "L01D98",
@@ -49,14 +49,18 @@
       {
         "code": "end",
         "title": "Phedoria shoots Arkhan",
-        "body": "Phedoria intervenes. Arkhan answers and Phedoria shoots. Kalhi reacts to his death. The script needs no further swing after the cry.",
+        "body": "Phedoria warns Arkhan, he answers and she fires. Kalhi reacts to his death. No further swing is needed.",
         "cues": [
           "L01D45A",
           "L01D99",
           "L01D45B",
           "L01D44"
         ],
-        "stage": "end"
+        "stage": "end",
+        "follows": [
+          "armed"
+        ],
+        "followNote": "Once Kalhi calls for help, Phedoria shoots Arkhan. No further swing is needed."
       }
     ],
     "also": [
@@ -104,7 +108,11 @@
         "title": "Arkhan dies",
         "body": "Confirm only if the shooting ended your game.",
         "cues": [],
-        "stage": "end"
+        "stage": "end",
+        "follows": [
+          "second"
+        ],
+        "followNote": "Zed’s second reply can start a timed shooting. No third attack is needed."
       }
     ]
   },
@@ -403,6 +411,17 @@
           "L23D46B"
         ],
         "stage": "fight"
+      },
+      {
+        "code": "end",
+        "title": "Arkhan dies",
+        "body": "If Phedoria intervenes after Rylsadhar dies, her response can kill Arkhan. The initial attack alone does not establish either death.",
+        "cues": [],
+        "stage": "end",
+        "follows": [
+          "danger"
+        ],
+        "followNote": "After Rylsadhar’s death, Phedoria’s intervention can kill Arkhan."
       }
     ]
   },
@@ -814,7 +833,11 @@
         "title": "Arkhan dies",
         "body": "Record this only if the confrontation ended the game.",
         "cues": [],
-        "stage": "end"
+        "stage": "end",
+        "follows": [
+          "second"
+        ],
+        "followNote": "Zed’s retaliation can kill Arkhan after a delay. Check the result of the shot."
       },
       {
         "code": "guards",
@@ -1124,6 +1147,17 @@
         "cues": [
           "L29D201"
         ]
+      },
+      {
+        "code": "end",
+        "title": "Arkhan dies",
+        "body": "If Phedoria is present and the shot lands, Arkhan can die. Lory’s death is a separate branch.",
+        "cues": [],
+        "stage": "end",
+        "follows": [
+          "fight"
+        ],
+        "followNote": "Threatening or attacking Lory can start a timed shooting if Phedoria is present."
       }
     ]
   },
@@ -1202,7 +1236,12 @@
         "title": "Arkhan dies",
         "body": "Confirm only after the lethal response plays out.",
         "cues": [],
-        "stage": "end"
+        "stage": "end",
+        "follows": [
+          "second",
+          "reaim"
+        ],
+        "followNote": "A repeated aimed threat or a second attack can start a timed shooting. Each has its own counter."
       }
     ]
   },
@@ -1419,7 +1458,11 @@
         "title": "Arkhan dies",
         "body": "Only confirm this outcome if the shooting ended your game.",
         "cues": [],
-        "stage": "end"
+        "stage": "end",
+        "follows": [
+          "fight"
+        ],
+        "followNote": "Phedoria can fire after the threat or attack. A second attack is not required."
       }
     ],
     "also": [
@@ -1571,6 +1614,17 @@
           "L29D36"
         ],
         "stage": "fight"
+      },
+      {
+        "code": "end",
+        "title": "Arkhan dies",
+        "body": "After Lory calls for help, the timed retaliation can kill Arkhan even if he never swings.",
+        "cues": [],
+        "stage": "end",
+        "follows": [
+          "again"
+        ],
+        "followNote": "Lory’s call for help can trigger a fatal shot without an attack."
       }
     ],
     "also": [

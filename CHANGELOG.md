@@ -4,6 +4,15 @@
 
 This unofficial guide covers the English PC 1.1 edition of *Dark Earth* (1997). It contains full story spoilers. The guide works offline. Dialogue, recordings, models, room views and movies come from your own copy of the game.
 
+## [1.3.1](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.3.1) · Inventory sync and automatic follow-ups
+
+- Fixed a persistent “Connected · Paused” message after returning to gameplay with a valid inventory.
+- Connect once to see game changes and edit quantities. Removed the manual editing toggle. Adding or changing an item updates the running game immediately.
+- Keep the connection while browsing other companion sections. Opening the game's own inventory shows stable quantities. Edits resume automatically when you leave the menu.
+- Added a clock to scripted outcomes in eight encounters. Kalhi’s cry for help now points to Phedoria’s shot without requiring another logged attack. No suggestion marks a death automatically.
+- Removed **Unsure**. Older entries remain in the journal without changing hit or miss counts.
+- Added six colors for both light and dark mode. Options applies valid game folder changes automatically. Removed **Save folder** and **Disconnect folder** from Options.
+
 ## [1.3.0](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.3.0) · Live inventory
 
 - Open **Items → Live inventory** to connect to a supported English PC 1.1 game. See weapons, ammunition, other items, quantities and what Arkhan has in hand. Each connection starts read-only.

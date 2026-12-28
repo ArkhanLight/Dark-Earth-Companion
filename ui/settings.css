@@ -24,7 +24,7 @@ body.slim:not(.drawer) #railnav #options{padding-inline:0}
 #setup :is(button,input):focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .foundFiles{color:var(--jade);font-size:13px;gap:5px 16px;flex-wrap:wrap;margin-top:8px}
 .appearance,.prefActions{justify-content:space-between;flex-wrap:wrap}
-.appearance{border-bottom:1px solid var(--rim)}
+.appearance{padding-bottom:10px}
 .themeSwitch{gap:5px}
 .themeSwitch span{font-size:17px;margin-right:4px;line-height:1}
 #setup button[data-mode][aria-pressed=true]{color:var(--jade);background:light-dark(#dceee8,#1b4142);border-color:var(--jade)}
@@ -81,3 +81,53 @@ html[data-theme=light] a{color:#13625c}
 #updateAmount{color:var(--jade);font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}
 #updateAmount:empty{display:none}
 @media(max-width:550px){.updateGroup{align-items:flex-start;flex-direction:column;gap:8px}}
+
+/* One palette per profile. Leave portraits, films and the map artwork intact. */
+.prefColors,.swatches{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prefColors{justify-content:space-between;padding:3px 0 16px}
+#colorName{color:var(--fog);font-size:13px;margin-top:3px}
+#setup button.swatch{width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:50%;background:var(--swatch);color:#102026;border:3px solid var(--pane);box-shadow:0 0 0 1px var(--rim)}
+#setup button.swatch[aria-pressed=true]{box-shadow:0 0 0 2px var(--jade)}
+#setup button.swatch[aria-pressed=false] span{visibility:hidden}
+#setup button.swatch:hover{box-shadow:0 0 0 2px var(--snow)}
+[data-swatch=jade]{--swatch:#88d4c2}
+[data-swatch=blue]{--swatch:#8dcaff}
+[data-swatch=violet]{--swatch:#c7afff}
+[data-swatch=amber]{--swatch:#fac279}
+[data-swatch=rose]{--swatch:#ffaebe}
+[data-swatch=sage]{--swatch:#b3d793}
+html[data-color=blue]{--accent:light-dark(#175786,#8dcaff);--tint:#499ae0}
+html[data-color=violet]{--accent:light-dark(#624498,#c7afff);--tint:#9874e9}
+html[data-color=amber]{--accent:light-dark(#834506,#fac279);--tint:#d99240}
+html[data-color=rose]{--accent:light-dark(#962d51,#ffaebe);--tint:#db577e}
+html[data-color=sage]{--accent:light-dark(#365d25,#b3d793);--tint:#81b658}
+html[data-color]:not([data-color=jade]){
+ --jade:var(--accent);--pat:var(--accent);
+ --ground:color-mix(in srgb,var(--tint) 9%,light-dark(#fff,#101117));
+ --recess:color-mix(in srgb,var(--tint) 9%,light-dark(#f6f7fa,#090a10));
+ --pane:color-mix(in srgb,var(--tint) 13%,#181a20);
+ --rim:color-mix(in srgb,var(--tint) 28%,light-dark(#dadddf,#2d303a));
+ --paper:var(--pane);--line:var(--rim);--char:var(--recess);--f:var(--ground);
+ --snow:light-dark(#231f26,#faf7f4);--ink:light-dark(#24212c,#f0edf4);
+ --sub:light-dark(#514855,#c4bfcb);--fog:var(--sub);
+ --brass:light-dark(#754419,#efc993);
+ --selected:color-mix(in srgb,var(--tint) 22%,var(--pane));
+ --soft:color-mix(in srgb,var(--tint) 8%,var(--pane));
+ scrollbar-color:var(--rim) var(--ground)
+}
+html[data-theme=light][data-color]:not([data-color=jade]){--pane:#fff;--brass:var(--accent)}
+html[data-color]:not([data-color=jade]) :is(#railnav,#toolbar,#toolbar #subnav,.answer .encGuide,.encLog){background:var(--recess);border-color:var(--rim)}
+html[data-color]:not([data-color=jade]) :is(#explorer .answers,.bookIndex select,#toolbar #look,.ivBag>section,.ivTile,.runTools select){background:var(--pane);border-color:var(--rim);color:var(--ink)}
+html[data-color]:not([data-color=jade]) :is(.answer,.answer .act,.bookIndex,.prefGroup){border-color:var(--rim)}
+html[data-color]:not([data-color=jade]) :is(.answer .act,.pairLabels,.indexScene:hover,.bookGuide:hover,#railnav button:hover,#toolbar button:hover){background:var(--soft);color:var(--ink)}
+html[data-color]:not([data-color=jade]) :is(.pairLabels,#railnav .di,.bookGuide,.actorFace,.themeSwitch [aria-pressed=true],.indexScene small){color:var(--jade)}
+html[data-color]:not([data-color=jade]) :is(#railnav [aria-current=page],.indexScene[aria-current],#toolbar #subnav button[aria-current],#setup .themeSwitch button[aria-pressed=true],.nextScene,.encCount+.encBar button,.observed .encSaw){background:var(--selected);color:var(--jade);border-color:var(--jade);box-shadow:none}
+html[data-color]:not([data-color=jade]) #railnav [aria-current=page]{box-shadow:inset 3px 0 var(--jade)}
+html[data-color]:not([data-color=jade]) :is(.encounter h1,#preferences h2,#toolbar #viewTitle,.answer .result p,.encounterHead p){color:var(--snow)}
+#setup .prefNote:last-child{margin:13px 0 0}
+html[data-color]:not([data-color=jade]) #updateAuto{accent-color:var(--jade)}
+html[data-color]:not([data-color=jade]) :is(.voiceBtn[aria-pressed=false],.encBar button,.chip.active){color:var(--jade);border-color:var(--rim);background:var(--soft)}
+html[data-color]:not([data-color=jade]) :is(.voiceBtn[aria-pressed=true],.action,.encSaw[aria-pressed=true]){background:var(--jade);border-color:var(--jade);color:var(--ground)}
+html[data-color]:not([data-color=jade]) :is(.encBar button:hover,.voiceBtn:hover,.nextScene:hover){border-color:var(--jade)}
+html[data-color]:not([data-color=jade]) :is(.encLog,.answer .encGuide){border-color:var(--rim)}
+html[data-color]:not([data-color=jade]) #toolbar #subnav button:not([aria-current]){color:var(--fog)}

@@ -1,6 +1,6 @@
 /* Live inventory uses the same item viewer and theme as the guide. */
 #ivView {padding-bottom:18px;--ivrule:1px solid var(--rim)}
-#ivView .ivHead,#ivConnection,.ivShelf,.ivBag header,.ivFeedback,.ivRow,.ivTile,.ivInspect,.ivStepper,.ivFilters,#ivConfirm>div{display:flex;align-items:center;gap:10px}
+#ivView .ivHead,#ivConnection,.ivShelf,.ivBag header,.ivFeedback,.ivRow,.ivTile,.ivInspect,.ivStepper,.ivFilters{display:flex;align-items:center;gap:10px}
 #ivView .ivHead,.ivShelf,#ivConnection{flex-wrap:wrap}
 #ivView .ivHead,.ivBag header,.ivFeedback,.ivRow,.ivTile{justify-content:space-between}
 #ivView h2,#ivView h3{margin:0;color:var(--snow);font-weight:400;font-family:Georgia,serif}
@@ -14,8 +14,8 @@
 #ivView .ivPrimary:hover{border-color:var(--snow)}
 .ivStatus{display:flex;align-items:center;gap:7px;margin-right:5px}
 .ivStatus:before{content:'';background:var(--fog);width:7px;height:7px;border-radius:50%}
-.ivStatus.paused{color:var(--gold)}
-.ivStatus.paused:before{background:currentColor}
+.ivStatus.waiting{color:var(--gold)}
+.ivStatus.waiting:before{background:currentColor}
 .ivStatus.online{color:var(--jade)}
 .ivStatus.online:before{background:var(--jade);box-shadow:0 0 0 4px color-mix(in srgb,var(--jade) 13%,transparent)}
 .ivBag{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -53,11 +53,6 @@
 .ivTile[draggable=true],.ivTile[draggable=true] .ivInspect{cursor:grab;user-select:none}
 .ivTile:hover{border-color:var(--jade)}
 .ivAdd{border:var(--ivrule);background:var(--ground)}
-#ivConfirm{width:min(440px,94vw);padding:24px;border:var(--ivrule);background:var(--pane);color:var(--ink);border-radius:13px}
-#ivConfirm::backdrop{background:#041719b0;backdrop-filter:blur(4px)}
-#ivView #ivConfirm h2{font-size:26px}
-#ivConfirm p{font-size:15px;margin:12px 0}
-#ivConfirm>div{justify-content:flex-end;margin-top:20px}
 @media(max-width:850px){
  .ivBag{grid-template-columns:1fr;gap:9px}
  .ivContents{height:auto;max-height:205px;min-height:56px}
@@ -67,5 +62,3 @@
  #ivFind{flex:1;min-width:150px}
  #ivCatalog{max-height:300px}
 }
-
-#ivView .ivPrimary:disabled{opacity:.55;cursor:default}

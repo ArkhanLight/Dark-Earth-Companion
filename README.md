@@ -1,8 +1,8 @@
-# Dark Earth Companion · 1.3.0
+# Dark Earth Companion · 1.3.1
 
 An unofficial Windows guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
 
-**[Download the Windows app](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest/download/Dark-Earth-Companion.exe)** · [Release notes and checksum](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest) · [Full changelog](CHANGELOG.md)
+**[Download the stable Windows app](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest/download/Dark-Earth-Companion.exe)** · [Release notes and checksum](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest) · [Full changelog](CHANGELOG.md)
 
 ![The companion’s sun map with chapters and story connections](docs/brain-map.png)
 
@@ -10,20 +10,22 @@ An unofficial Windows guide to **Dark Earth** (1997), written for the English PC
 
 1. Download **Dark-Earth-Companion.exe** from the release. Run it on 64-bit Windows with the Microsoft Edge WebView2 Runtime installed.
 2. Select **Browse** or paste the path to your main game folder. Select the folder containing `datas`, `objets` and `persos`. Choose **Open companion**.
-3. Start with **Path explorer**. Use **Options** at the bottom of the sidebar to change the game folder, check what the app found, or switch between dark and light themes.
+3. Start with **Path explorer**. Use **Options** at the bottom of the sidebar to change the game folder, check what the app found, or choose a color and a light or dark theme. The game folder applies automatically after you browse or finish typing. Invalid paths leave the previous folder intact.
 
 **Use guide only** opens the guide without a game installation. You can connect a folder later. Game text, voice recordings, cutscenes, portraits, models and room images come from your own copy. The app reads these files locally. It does not write to game files or saves. The optional Live inventory editor can change the running game.
 
 ## Live inventory
 
-**Editing is experimental.** Reading was checked against a running game. Adding objects, changing quantities and undoing edits were tested with a disposable inventory. Keep a separate save before editing.
+**Save in a separate slot before editing.** Editing is experimental. Reading was checked against a running game. Adding objects, changing quantities and undoing edits were tested with a disposable inventory.
 
 1. Select the folder with your English **Dark Earth 1.1** installation in **Options**. Start the game and load a save.
-2. Open **Items → Live inventory → Connect to game**. Each connection starts read-only. Weapons include ammunition. Items in hand are marked.
-3. Save in a separate game slot before editing. Close the in-game inventory and choose **Enable editing** in the companion. Drag an object from the catalog onto the inventory, or click its **+** button. The guide puts it in the appropriate section.
-4. Use **−** and **+** or enter a quantity from 1 to 99 and press **Enter**. Changes apply immediately. **Undo** reverses the latest edit while the same inventory and location are still active. Save in Dark Earth to keep the result.
+2. Open **Items → Live inventory → Connect to game**. Connecting reads what Arkhan carries. Weapons include ammunition. Items in hand are marked. The companion writes only when you edit an item or choose Undo.
+3. Drag an object from the catalog onto the inventory, or click its **+** button. The guide puts it in the appropriate section. Use **−** and **+** or enter a quantity from 1 to 99 and press **Enter**.
+4. Changes apply immediately. **Undo** reverses the latest edit while the inventory and location are unchanged. Save in Dark Earth to keep the result. Use **Disconnect** to end the link.
 
-The app checks for the recognized 1.1 executable in your configured folder. A different build, two instances in that folder, or an unexpected inventory layout can prevent editing. Opening the in-game inventory, exchanging an item or loading a room can pause reading. The last confirmed items stay visible. Reading resumes automatically when the game is ready. This clears Undo and locks editing until you choose **Enable editing** again. The app never queues edits during a pause. Leaving the view disconnects. Live inventory does not mark playthrough events.
+The inventory refreshes while you play and when you return to this page. You can browse other companion pages without reconnecting. While the in-game inventory is open, the companion can read stable quantities. Return to gameplay to make edits. Loading, room changes or item transfers can temporarily show the last confirmed items. Controls return automatically. The companion never queues edits or fills out playthrough events.
+
+The app checks for the recognized 1.1 executable in your configured folder. A different build, two instances in that folder, or an unexpected inventory layout can prevent editing.
 
 Adding an object does not set the game's quest flags. Extra copies of unique items or early access to story items can cause inconsistent progress. The save icon and the broken-weapon placeholder are excluded from the catalog. Broken, duplicate and unavailable entries are read-only.
 
@@ -53,13 +55,13 @@ Dark Earth/
     sc/
 ```
 
-Keep the files from the second disc together under `Disk 2`. If a clip or room is missing, check both discs and save the folder again in **Options**. The app remembers the folder in `%LOCALAPPDATA%\Dark Earth Companion\settings.json`. Bookmarks and appearance preferences stay in its local WebView profile.
+Keep the files from the second disc together under `Disk 2`. If a clip or room is missing, check both discs and select the folder again in **Options**. The app remembers the folder in `%LOCALAPPDATA%\Dark Earth Companion\settings.json`. Bookmarks and appearance preferences stay in its local WebView profile.
 
 ## Reading a scene
 
 - Read each row from **What you do** to **What changes**. The matching line or film plays there. Open **More reactions** for repeat visits, different stances, items and other variations.
 - For example, speak to Dhorkan’s sentry calmly in uniform. Try dark stance first, then apologize. The sentry reacts differently if you keep pushing. Zed’s intervention belongs to a later escalation.
-- **Warnings & combat** opens automatically in Path explorer. It shows how a character reacts to drawing a weapon, backing down, attacking again or returning. The guide covers 37 encounters with 122 reactions and 154 dialogue references. Some encounters share a warning count. Some give you no warning at all.
+- **Warnings & combat** opens automatically in Path explorer. It shows how a character reacts to drawing a weapon, backing down, attacking again or returning. The guide covers 37 encounters with 125 reactions and 154 dialogue references. A clock marks a scripted follow-up that needs no further attack once triggered. Some encounters share a warning count. Some give you no warning at all.
 - **How this connects** links to earlier and later scenes. The sun-shaped **Brain map** shows 97 guide entries and 198 connections. Several early entries share one screen.
 - **Dialogue** shows the guide context and readable script conditions where known. **References** exposes the individual calls. Some calls only identify a room, a shared response or part of a condition. A line in the files does not guarantee that it is reachable.
 - **Characters**, **Locations**, **Items** and **Cutscenes** show the game world. A complete matching installation provides 190 static 3D models, 407 background views and 31 films. The film player decodes the original CRH files directly.
@@ -71,7 +73,7 @@ In **Items**, **Found in** links to locations with a pickup or a known way to ob
 
 ## Track a playthrough
 
-Choose **Track my choices → New run** to start Run 1. The guide explains when something you recorded changes a reaction or closes a route. Locations, characters and Path explorer share one log. Tracking is optional and manual. In **Warnings & combat**, record each swing as a hit, miss or uncertain attempt. Choose **Saw this** to confirm a reaction and **✓ Seen** to uncheck it. **Reset attempts** clears the swing count while preserving your reactions and visits. Use **Delete run** beside **Copy run** and **New run** to remove a run after confirmation. Other runs keep their numbers. After deleting your last run, tracking stays off until you choose **New run** to start again at Run 1. See [My playthrough](PLAYTHROUGH.md) for a worked example and the limits of these rules.
+Choose **Track my choices → New run** to start Run 1. The guide explains when something you recorded changes a reaction or closes a route. Locations, characters and Path explorer share one log. Tracking is optional and manual. In **Warnings & combat**, record each swing as a hit or miss. Choose **Saw this** to confirm a reaction and **✓ Seen** to uncheck it. **Reset attempts** clears the swing count while preserving your reactions and visits. Use **Delete run** beside **Copy run** and **New run** to remove a run after confirmation. Other runs keep their numbers. After deleting your last run, tracking stays off until you choose **New run** to start again at Run 1. See [My playthrough](PLAYTHROUGH.md) for a worked example and the limits of these rules.
 
 ## Build from source
 

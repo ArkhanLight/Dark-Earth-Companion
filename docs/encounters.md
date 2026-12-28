@@ -1,6 +1,6 @@
 # How to read the combat guide
 
-The guide describes the English PC 1.1 scripts. It does not read the running game. Script conditions tell us which reaction a handler can select. A condition alone cannot establish that the player can reach it from every save.
+The combat guide describes the English PC 1.1 scripts. Combat tracking is manual. Live inventory only reads and edits carried objects. Script conditions tell us which reaction a handler can select. A condition alone cannot establish that the player can reach it from every save.
 
 ## What counts as an attack
 
@@ -8,11 +8,30 @@ The game sets an attack signal (`V14`) from Arkhan’s current action. Several o
 
 An attack can reach a handler before the player sees damage. Distance, the selected target, Arkhan’s form, ongoing combat and the character’s current activity can all matter. Counting key presses will therefore give unreliable results.
 
-- Log one **Hit**, **Miss** or **Unsure** per swing. The suggested reaction assumes the unconfirmed swings registered. Checking a response gives the guide a new point of reference.
+- Log one **Hit** or **Miss** per swing. The suggested reaction assumes the unconfirmed swings registered. Checking a response gives the guide a new point of reference.
 - **Saw this** marks a reaction once. Choose **✓ Seen** to remove it. A single reaction can contain several lines. The same line can have multiple triggers.
-- **Reset attempts** clears hits, misses and uncertain swings for this counter. It leaves observed reactions in place. Undo restores those swings in their original order.
+- **Reset attempts** clears hits and misses for this counter. It leaves observed reactions in place. Undo restores those swings in their original order.
 - **Draw**, **Sheathe**, **Leave area** and **Return to area** keep the order of your actions. Watch for a reply or other change before assuming that someone has forgiven you.
 - A fight never establishes a death in the playthrough log. Use the separate outcome checks.
+
+## What the clock means
+
+The clock marks a scripted continuation. Once the triggering response plays, no additional swing is required. A highlighted result is a possibility until you mark **Saw this**. Timers use script values. The guide does not estimate wall-clock time or start a countdown when you click.
+
+In the bedroom, aiming can play `L01D41` without changing the warning flag. A registered first attack sets `V714` in the two matching handlers at `0CD92` and `0DD48`. An unarmed repeat can play `L01D42`. A qualifying armed repeat reaches the cry `L01D43B` and queues `V78 = 1` at `0CECD` or `0DE83`. Phedoria’s response checks that signal and the room state. After `L01D45A`, `L01D99` and `L01D45B`, the script starts timer 39 with value 750 at `091BD`. The callback queues `V78 = 2`, leading to Kalhi’s `L01D44` and the game-over state at `09322`. Neither stage checks for a third attack.
+
+The following links were checked against the indexed room scripts. Some depend on Arkhan’s form, the target, survivors and the current encounter. A dialogue ID can appear in more than one context.
+
+| Scene | Trigger in the guide | Local evidence |
+| --- | --- | --- |
+| Kalhi in the bedroom | Cry for help | `L01D43B` → `V78` → timer 39 → `L01D44` |
+| Zed in the corridor | Second registered attack | `L02D83` → timer 34, with a further timed step in uniform |
+| Zed in the square | Second registered attack | `L10D01B` → timer 1 or 2 depending on distance → `L10D30` |
+| Temple | Threat or attack against either woman | `L20D38` → timer 35 or 36. Confirm the outcome separately. |
+| Phedoria in Lory’s room | Repeated aimed threat or second registered attack | `L29D53` → timer 1. The warning counters are independent. |
+| Lory in her room | Threat or attack with Phedoria present | `L29D47` → timer 1 |
+| Lory after the Well | Repeated dark conversation | `L29D36` → timer 1 |
+| Rylsadhar | Phedoria’s intervention after his death | `L23D46B` → conditional game-over state at `099EF` |
 
 ## Examples to compare
 
@@ -32,6 +51,6 @@ Open an encounter in Path explorer. With the game connected, play a line and fol
 
 ## Coverage
 
-Version 1.3.0 contains 37 authored encounters and 122 response entries. They reference 154 distinct dialogue IDs. Other scenes still use the standard guide and evidence viewer. The counts describe coverage of the guide, not every possible action in the game. The branches come from script inspection. They have not all been reproduced in live play.
+Version 1.3.1 contains 37 authored encounters and 125 response entries. They reference 154 distinct dialogue IDs. Other scenes still use the standard guide and evidence viewer. The counts describe coverage of the guide, not every possible action in the game. The branches come from script inspection. They have not all been reproduced in live play.
 
 The app’s built-in checks validate the references, journal entries and representative branch changes. Those checks cannot prove a particular game state is reachable.

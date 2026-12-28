@@ -41,8 +41,10 @@ const SLOTS: usize = 135;
 const SIZE: usize = 8 + SLOTS * ROW;
 const QTY: usize = 20;
 const GONE: &str = "Game closed or restarted. Connect again after loading a game.";
-const WAIT: &str = "Waiting for gameplay. Close the in-game inventory or finish loading to resume.";
-const STALE: &str = "The game changed. Refresh the inventory and try again.";
+const WAIT: &str = "Waiting for a loaded game. Inventory will refresh automatically.";
+const MENU: &str = "The game’s inventory is open. Close it to make changes here.";
+const STALE: &str =
+    "The game changed before your edit. Check the refreshed quantity and try again.";
 const UNSUPPORTED: &str =
     "This game build is not supported. Select the matching English Dark Earth 1.1 folder.";
 type Result<T> = std::result::Result<T, String>;
@@ -62,7 +64,7 @@ fn name(row: &[u8]) -> Result<u8> {
         || !row[2..4].iter().all(u8::is_ascii_digit)
         || !(row[4] == 0 || (row[4].is_ascii_uppercase() && row[5] == 0))
     {
-        return Err("Unknown inventory record. Editing has been paused.".into());
+        return Err("The game returned an unrecognized inventory entry.".into());
     }
     let id = (row[2] - b'0') * 10 + row[3] - b'0';
     if id == 0 {
@@ -72,8 +74,10 @@ fn name(row: &[u8]) -> Result<u8> {
 }
 fn entries(bag: &Bag) -> Result<Vec<(usize, u8)>> {
     let mut list = Vec::new();
-    if number(&bag[4..]) != 0 {
-        return Err("Finish the current item exchange first.".into());
+    // The game saves the word beside the row count. A value of 1 can
+    // persist after leaving the menu. Preserve it exactly during edits.
+    if number(&bag[4..]) > 1 {
+        return Err("Unrecognized inventory state.".into());
     }
     for (slot, entry) in bag[8..].chunks_exact(ROW).enumerate() {
         if entry[0] == 0 {
@@ -221,7 +225,7 @@ fn supported(path: &Path) -> Result<()> {
     }
     Ok(())
 }
-fn modules(pid: u32) -> Result<(usize, bool, u8)> {
+fn modules(pid: u32) -> Result<(usize, bool, bool, u8)> {
     let snapshot = Handle(
         unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid) }
             .map_err(|_| WAIT)?,
@@ -232,13 +236,15 @@ fn modules(pid: u32) -> Result<(usize, bool, u8)> {
     };
     unsafe { Module32FirstW(snapshot.0, &mut m) }.map_err(|_| WAIT)?;
     let mut base = 0;
-    let mut busy = false;
+    let mut inventory = false;
+    let mut hotel = false;
     let mut room = 0;
     loop {
         let key = text(&m.szModule).to_ascii_lowercase();
         match key.as_str() {
             "dkev.exe" | "dkev_debug.exe" => base = m.modBaseAddr as usize,
-            "invent.dll" | "hotel.dll" => busy = true,
+            "invent.dll" => inventory = true,
+            "hotel.dll" => hotel = true,
             _ => {
                 if let Some(n) = key
                     .strip_prefix("lieu")
@@ -257,7 +263,7 @@ fn modules(pid: u32) -> Result<(usize, bool, u8)> {
     if base == 0 {
         return Err(WAIT.into());
     }
-    Ok((base, busy, room))
+    Ok((base, inventory, hotel, room))
 }
 struct Game {
     handle: Handle,
@@ -326,34 +332,63 @@ impl InventoryTable for Game {
         }
         Ok(())
     }
-    fn ready(&self) -> Result<u8> {
+    fn screen(&self) -> Result<Screen> {
         let pid = unsafe { windows::Win32::System::Threading::GetProcessId(self.handle.0) };
-        let (base, busy, room) = modules(pid)?;
-        if base != self.base
-            || busy
-            || room == 0
-            || self.word(0xdd9b4)? != 1
-            || self.word(0x105c78)? < 2
-        {
+        let (base, inventory, hotel, room) = modules(pid)?;
+        if base != self.base || hotel || room == 0 || self.word(0x105c78)? < 2 {
             return Err(WAIT.into());
         }
-        Ok(room)
+        // The game sets this only for the lifetime of the inventory screen.
+        // Require agreement with INVENT.DLL so we skip its setup and teardown.
+        if self.word(0xb33f0)? != u32::from(inventory) || (!inventory && self.word(0xdd9b4)? != 1) {
+            return Err(WAIT.into());
+        }
+        Ok(Screen { room, inventory })
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Screen {
+    room: u8,
+    inventory: bool,
 }
 
 // Keep the two-read check and the write/verify sequence identical in gameplay and tests.
 trait InventoryTable {
     fn read_bag(&self) -> Result<Bag>;
-    fn ready(&self) -> Result<u8>;
+    fn screen(&self) -> Result<Screen>;
     fn write_field(&self, offset: usize, data: &[u8]) -> Result<()>;
+    fn ready(&self) -> Result<u8> {
+        let screen = self.screen()?;
+        if screen.inventory {
+            return Err(MENU.into());
+        }
+        Ok(screen.room)
+    }
     fn snapshot(&self) -> Result<Snapshot> {
-        let room = self.ready()?;
-        let bag = self.read_bag()?;
-        entries(&bag)?;
-        if self.read_bag()? != bag || self.ready()? != room {
+        let screen = self.screen()?;
+        let mut bag = self.read_bag()?;
+        if self.read_bag()? != bag || self.screen()? != screen {
             return Err(STALE.into());
         }
-        Ok(Snapshot { room, bag })
+        if screen.inventory {
+            // INVENT.DLL stages quantity changes in the last word of each row.
+            // Show the resulting amounts in a display copy only.
+            for entry in bag[8..].chunks_exact_mut(ROW).filter(|r| r[0] != 0) {
+                let delta = number(&entry[24..]) as i32;
+                let qty = number(&entry[QTY..])
+                    .checked_add_signed(delta)
+                    .ok_or(STALE)?;
+                entry[QTY..24].copy_from_slice(&qty.to_le_bytes());
+                entry[24..].fill(0);
+            }
+        }
+        entries(&bag)?;
+        Ok(Snapshot {
+            room: screen.room,
+            menu: screen.inventory,
+            bag,
+        })
     }
     fn apply(&self, c: &Change, undo: bool, room: u8) -> Result<()> {
         let (from, to) = if undo {
@@ -362,6 +397,9 @@ trait InventoryTable {
             (&c.before, &c.after)
         };
         let check = self.snapshot()?;
+        if check.menu {
+            return Err(MENU.into());
+        }
         if check.room != room || check.bag != *from {
             return Err(STALE.into());
         }
@@ -407,6 +445,7 @@ trait InventoryTable {
 #[derive(Clone, PartialEq, Eq)]
 struct Snapshot {
     room: u8,
+    menu: bool,
     bag: Bag,
 }
 struct Link {
@@ -418,8 +457,7 @@ struct Link {
     last: Option<Snapshot>,
     undo: Option<Change>,
     generation: u64,
-    enabled: bool,
-    paused: Option<String>,
+    waiting: Option<String>,
 }
 impl Link {
     fn connect(root: &Path) -> Result<Self> {
@@ -445,7 +483,7 @@ impl Link {
                         }
                         supported(&path)?;
                         let born = creation(&handle)?;
-                        let (base, _, _) = modules(pid)?;
+                        let (base, _, _, _) = modules(pid)?;
                         let game = Game { handle, base };
                         game.check_layout()?;
                         found = Some(Self {
@@ -457,8 +495,7 @@ impl Link {
                             last: None,
                             undo: None,
                             generation: 0,
-                            enabled: false,
-                            paused: None,
+                            waiting: None,
                         })
                     } else {
                         reason = "The running game is in another folder. Check the game folder in Options."
@@ -495,7 +532,7 @@ impl Link {
         format!("{}-{}-{}", self.pid, self.born, self.generation)
     }
     // Room changes and the game's own inventory screen can temporarily replace
-    // the table. Preserve only the last confirmed display, never write access.
+    // the table. Preserve the last confirmed display until the next stable read.
     fn observe(&mut self, result: Result<Snapshot>) -> Result<Option<Snapshot>> {
         match result {
             Err(e) if e == GONE || e == UNSUPPORTED => Err(e),
@@ -505,16 +542,15 @@ impl Link {
                 } else {
                     message
                 };
-                if self.paused.as_ref() != Some(&reason) {
+                if self.waiting.as_ref() != Some(&reason) {
                     self.generation += 1;
                 }
-                self.paused = Some(reason);
-                self.enabled = false;
+                self.waiting = Some(reason);
                 self.undo = None;
                 Ok(None)
             }
             Ok(snap) => {
-                if self.paused.take().is_some() || self.last.as_ref() != Some(&snap) {
+                if self.waiting.take().is_some() || self.last.as_ref() != Some(&snap) {
                     self.last = Some(snap.clone());
                     self.undo = None;
                     self.generation += 1;
@@ -525,10 +561,17 @@ impl Link {
     }
     fn update(&mut self, root: &Path, cmd: &str, token: &str, id: u8, qty: u32) -> Result<Value> {
         let edit = matches!(cmd, "set" | "undo");
-        if edit && !self.enabled {
-            return Err("Enable editing first.".into());
-        }
         let game = self.game(root, edit)?;
+        self.run(&game, cmd, token, id, qty)
+    }
+    fn run(
+        &mut self,
+        game: &impl InventoryTable,
+        cmd: &str,
+        token: &str,
+        id: u8,
+        qty: u32,
+    ) -> Result<Value> {
         let Some(snap) = self.observe(game.snapshot())? else {
             return self.view();
         };
@@ -536,10 +579,11 @@ impl Link {
             return Err(STALE.into());
         }
         match cmd {
-            "enable" => self.enabled = true,
-            "disable" => self.enabled = false,
             "read" | "connect" => (),
             "set" | "undo" => {
+                if snap.menu {
+                    return Err(MENU.into());
+                }
                 let undo = cmd == "undo";
                 let change = if undo {
                     self.undo
@@ -553,6 +597,7 @@ impl Link {
                 self.generation += 1;
                 self.last = Some(Snapshot {
                     room: snap.room,
+                    menu: false,
                     bag: if undo { change.before } else { change.after },
                 });
                 self.undo = if undo { None } else { Some(change) };
@@ -563,9 +608,16 @@ impl Link {
     }
 
     fn view(&self) -> Result<Value> {
+        let (state, message) = if let Some(reason) = self.waiting.as_deref() {
+            ("waiting", reason)
+        } else if self.last.as_ref().is_some_and(|s| s.menu) {
+            ("menu", MENU)
+        } else {
+            ("live", "")
+        };
         let mut view = json!({
-            "pid":self.pid, "paused":self.paused.is_some(), "message":self.paused,
-            "enabled":self.enabled, "revision":self.token(), "rows":[],
+            "pid":self.pid, "state":state, "message":message,
+            "revision":self.token(), "rows":[],
             "undo":self.undo.as_ref().map(|u|u.id)
         });
         let Some(current) = &self.last else {
@@ -629,8 +681,7 @@ pub async fn inventory(
         let link = slot.as_mut().ok_or("Connect to your game first.")?;
         let reply = link.update(root, &action, &revision, item, quantity);
         if reply.is_err() {
-            // Never keep a stale edit authorization after losing sight of the game.
-            link.enabled = false;
+            // A failed edit must never be replayed or undone from stale data.
             link.undo = None;
             link.generation += 1;
             if matches!(
@@ -653,7 +704,8 @@ mod tests {
     // No installation, game process or player data is used.
     struct TestInventory {
         game: Game,
-        _storage: Box<std::cell::UnsafeCell<Bag>>,
+        storage: Box<std::cell::UnsafeCell<Bag>>,
+        in_inventory: std::cell::Cell<bool>,
         menu_after_slot: std::cell::Cell<bool>,
         menu: std::cell::Cell<bool>,
     }
@@ -666,7 +718,8 @@ mod tests {
             };
             Self {
                 game,
-                _storage: storage,
+                storage,
+                in_inventory: false.into(),
                 menu_after_slot: false.into(),
                 menu: false.into(),
             }
@@ -676,11 +729,14 @@ mod tests {
         fn read_bag(&self) -> Result<Bag> {
             self.game.read_bag()
         }
-        fn ready(&self) -> Result<u8> {
+        fn screen(&self) -> Result<Screen> {
             if self.menu.replace(false) {
                 Err(WAIT.into())
             } else {
-                Ok(1)
+                Ok(Screen {
+                    room: 1,
+                    inventory: self.in_inventory.get(),
+                })
             }
         }
         fn write_field(&self, offset: usize, data: &[u8]) -> Result<()> {
@@ -732,35 +788,33 @@ mod tests {
             last: None,
             undo: None,
             generation: 0,
-            enabled: false,
-            paused: None,
+            waiting: None,
         }
     }
     #[test]
-    fn menu_preserves_last_view_and_invalidates_edit_permission() {
+    fn loading_preserves_last_view_then_resumes_automatically() {
         let mut link = sample_link();
         let change = Change::plan([0; SIZE], 44, 2).unwrap();
         let before = Snapshot {
             room: 1,
+            menu: false,
             bag: change.after,
         };
         link.observe(Ok(before.clone())).unwrap();
-        link.enabled = true;
         link.undo = Some(change);
         let old = link.token();
         assert!(link.observe(Err(WAIT.into())).unwrap().is_none());
         let paused = link.view().unwrap();
-        assert_eq!(paused["paused"], true);
+        assert_eq!(paused["state"], "waiting");
         assert_eq!(paused["rows"][0]["qty"], 2);
-        assert_eq!(paused["enabled"], false);
         assert_eq!(paused["undo"], Value::Null);
         assert_ne!(paused["revision"], old);
         link.observe(Err(WAIT.into())).unwrap();
         assert_eq!(paused["revision"], link.token());
         link.observe(Ok(before)).unwrap();
         assert_ne!(paused["revision"], link.token());
-        assert_eq!(link.view().unwrap()["paused"], false);
-        assert!(!link.enabled && link.undo.is_none());
+        assert_eq!(link.view().unwrap()["state"], "live");
+        assert!(link.undo.is_none());
     }
     #[test]
     fn initial_menu_and_item_exchange_resume_automatically() {
@@ -770,23 +824,79 @@ mod tests {
         assert!(waiting["rows"].as_array().unwrap().is_empty());
         assert!(waiting["room"].is_null());
         let bag = Change::plan([0; SIZE], 83, 1).unwrap().after;
-        link.observe(Ok(Snapshot { room: 1, bag })).unwrap();
+        link.observe(Ok(Snapshot {
+            room: 1,
+            menu: false,
+            bag,
+        }))
+        .unwrap();
         link.observe(Err(STALE.into())).unwrap();
         let mut moving = bag;
-        moving[4] = 1;
+        moving[row(134) + 24] = 1;
         link.observe(Err(entries(&moving).unwrap_err())).unwrap();
         let after = Change::plan(bag, 83, 3).unwrap().after;
         link.observe(Ok(Snapshot {
             room: 2,
+            menu: false,
             bag: after,
         }))
         .unwrap();
         let fresh = link.view().unwrap();
         assert_eq!(fresh["room"], 2);
         assert_eq!(fresh["rows"][0]["qty"], 3);
-        assert_eq!(fresh["paused"], false);
+        assert_eq!(fresh["state"], "live");
         assert!(link.observe(Err(GONE.into())).is_err());
         assert!(link.observe(Err(UNSUPPORTED.into())).is_err());
+    }
+    #[test]
+    fn persistent_menu_flag_allows_continuous_two_way_sync() {
+        let mut table = TestInventory::new();
+        let mut bag = [0; SIZE];
+        for id in [44, 83, 2, 3, 77, 26] {
+            bag = Change::plan(bag, id, 1).unwrap().after;
+        }
+        bag[4] = 1;
+        bag[row(129) + 17] = 1;
+        // Recreate a six-item post-menu state entirely inside this test.
+        *table.storage.get_mut() = bag;
+        let mut link = sample_link();
+        let first = link.run(&table, "connect", "", 0, 0).unwrap();
+        assert_eq!(first["state"], "live");
+        assert_eq!(first["rows"].as_array().unwrap().len(), 6);
+        assert_eq!(first["rows"][0]["equipped"], true);
+        let token = link.token();
+        link.run(&table, "set", &token, 44, 5).unwrap();
+        let after = link.run(&table, "read", "", 0, 0).unwrap();
+        assert_eq!(after["state"], "live");
+        assert_eq!(after["rows"][5]["qty"], 5);
+        assert_eq!(table.read_bag().unwrap()[4], 1);
+        // An in-game change must win over a stale edit from the companion.
+        let old = link.token();
+        table
+            .write_field(row(134) + QTY, &4u32.to_le_bytes())
+            .unwrap();
+        assert_eq!(link.run(&table, "set", &old, 44, 7), Err(STALE.into()));
+        let from_game = link.run(&table, "read", "", 0, 0).unwrap();
+        assert_eq!(from_game["rows"][5]["qty"], 4);
+        assert_eq!(from_game["undo"], Value::Null);
+        let before_menu = link.token();
+        table.in_inventory.set(true);
+        table.storage.get_mut()[row(134) + 24] = 1;
+        let menu = link.run(&table, "read", "", 0, 0).unwrap();
+        assert_eq!(menu["state"], "menu");
+        assert_eq!(menu["rows"][5]["qty"], 5);
+        assert!(link.run(&table, "set", &link.token(), 44, 8).is_err());
+        assert_eq!(table.read_bag().unwrap()[row(134) + QTY], 4);
+        table.storage.get_mut()[row(134) + 24] = 0;
+        table.in_inventory.set(false);
+        let resumed = link.run(&table, "read", "", 0, 0).unwrap();
+        assert_eq!(resumed["state"], "live");
+        assert_ne!(before_menu, link.token());
+        link.run(&table, "set", &link.token(), 43, 2).unwrap();
+        assert_eq!(number(&table.read_bag().unwrap()), 7);
+        link.run(&table, "undo", &link.token(), 0, 0).unwrap();
+        assert_eq!(number(&table.read_bag().unwrap()), 6);
+        assert_eq!(number(&table.read_bag().unwrap()[4..]), 1);
     }
     #[test]
     fn add_and_change() {
@@ -814,7 +924,7 @@ mod tests {
         }
         for (offset, byte) in [
             (0, 3),
-            (4, 1),
+            (4, 2),
             (row(134), b'X'),
             (row(134) + 24, 1),
             (row(134) + 2, b'!'),

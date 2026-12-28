@@ -53,7 +53,7 @@ const playthrough=(()=>{
   // Only derive an action if the observation establishes it. A generic check
   // from an earlier version does not imply a number of swings or warnings.
   for(const e of history){
-   const attack=['hit','miss','try'].includes(e.code);
+   const attack=['hit','miss'].includes(e.code);
    const id=({bedroom:'2.4',danrys:'30.2'})[e.key];
    if(id&&!facts.has(id)&&(attack||['saim','sthreat','sfirst','ssecond','sthird','sarmed','sbare'].includes(e.code)))facts.set(id,e.id)
   }
