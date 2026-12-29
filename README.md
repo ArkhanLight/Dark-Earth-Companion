@@ -1,4 +1,4 @@
-# Dark Earth Companion · 1.3.1
+# Dark Earth Companion · 1.4.0
 
 An unofficial Windows guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
 

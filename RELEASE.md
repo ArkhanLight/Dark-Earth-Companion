@@ -1,25 +1,22 @@
-## Dark Earth Companion 1.3.1
+## Dark Earth Companion 1.4.0
 
-### Live inventory
+### Teleport to 29 locations
 
-- Fixed the persistent **Connected · Paused** message after an edit or a trip to the in-game inventory.
-- Connect once. The guide reads changes while you play and keeps the connection when you switch companion pages. **Enable editing** and **Lock editing** have been removed.
-- During gameplay, adding an object or changing its quantity updates the game immediately. The in-game menu shows stable quantities in the companion. Close the game menu to edit again.
+Open **Locations → Teleport**, connect to Dark Earth and choose a destination. Preview the entrance, then press **Teleport** to move Arkhan in the running game. Teleport shares the Live inventory connection and confirms when the game loads the room.
 
-**Save in a separate slot before editing.** Editing is experimental. Live reads were checked in a running game. Changes and Undo were tested with a disposable inventory. The companion does not write to save files. Early quest items can affect story progression.
+- The companion explains when combat, menus or scripted actions prevent travel. The button becomes available again when the action ends.
+- Alternate lighting in the Great Square and background activity in the Silver Reed cabaret no longer block travel.
+- **Disk 2** marks rooms the guide can preview from the second disc but the game cannot load from the main folder. **Missing files** marks an incomplete room. See the [two-disc setup instructions](https://github.com/ArkhanLight/Dark-Earth-Companion/blob/v1.4.0/README.md#teleport).
 
-### Warnings & combat
+**Save in a separate slot first.** Teleport is experimental and designed for the English PC 1.1 edition. Jumping ahead can skip story events or leave you stuck. Reload your separate save to go back. The companion does not write saves or install game files.
 
-- A clock marks scripted follow-ups across eight encounters. After Kalhi cries for help, the guide highlights Phedoria’s shot without another attack. Confirm the outcome only if you saw it.
-- Repeated attacks keep the last documented response visible. The guide now covers 37 encounters and 125 responses.
-- Track hits and misses. Older attempts with unknown contact remain in the journal without affecting the totals.
+### Journal and themes
 
-### Options
-
-Choose **Jade, Ocean, Violet, Amber, Rose or Sage** in light or dark mode. Selecting or typing a valid game folder applies it automatically. An invalid path keeps the previous folder.
+- Removed location visit checkboxes and old visit entries from the journal and undo history. Your recorded choices stay in place.
+- Fixed leftover green accents when switching themes. Improved light mode labels in the timeline and Field Notes.
 
 ### Get the update
 
-Choose **Options → Check now → Update → Restart to update**, or download **Dark-Earth-Companion.exe** under **Assets**. Windows x64 and WebView2 are required. No GitHub login is needed. The companion verifies the update signature. The EXE has no Windows Authenticode certificate.
+Choose **Options → Check now → Update → Restart to update**, or download **Dark-Earth-Companion.exe** under **Assets**. Windows x64 and WebView2 are required. The companion verifies the update signature. The EXE has no Windows Authenticode certificate.
 
-**Full story spoilers.** [Combat notes](https://github.com/ArkhanLight/Dark-Earth-Companion/blob/v1.3.1/docs/encounters.md) · [Changelog](https://github.com/ArkhanLight/Dark-Earth-Companion/blob/v1.3.1/CHANGELOG.md)
+[Full changelog](https://github.com/ArkhanLight/Dark-Earth-Companion/blob/v1.4.0/CHANGELOG.md)
