@@ -4,6 +4,10 @@
 
 This unofficial guide covers the English PC 1.1 edition of *Dark Earth* (1997). It contains full story spoilers. The guide works offline. Dialogue, recordings, models, room views and movies come from your own copy of the game.
 
+## [1.4.1](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.4.1) · Simpler navigation
+
+- Removed the **Sources & limits** page and its links from the sidebar, Main routes and Evidence. Scene references and script checks remain available in the guide.
+
 ## [1.4.0](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.4.0) · Teleport, journal and theme improvements
 
 - **Locations → Teleport** can move Arkhan through 29 selected entrances when the game has the required room files. The tab shares the Live inventory connection and confirms arrival.

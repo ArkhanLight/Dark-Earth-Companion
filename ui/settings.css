@@ -1,6 +1,5 @@
 /* Options and the first-launch connection dialog share one form. */
 #railnav #options{border-radius:0;padding:10px 24px;color:var(--fog);border-top:1px solid var(--rim)}
-#railnav #about{border-top:none;padding-top:8px}
 body.slim:not(.drawer) #railnav #options{padding-inline:0}
 #preferences{width:min(590px,94vw);max-height:92vh;border:1px solid var(--rim);background:var(--pane);color:var(--snow);border-radius:15px;box-shadow:0 24px 85px #0006;overscroll-behavior:contain}
 #preferences::backdrop{background:#07080ab8;backdrop-filter:blur(4px)}

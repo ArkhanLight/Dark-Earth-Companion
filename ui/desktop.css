@@ -25,7 +25,6 @@ body.inExplorer{background:var(--ground)}
 .navset .micro{color:var(--fog);margin:7px 0 6px 12px;font-size:10px;letter-spacing:1.8px}
 #railnav [aria-current=page]{background:var(--selected);color:var(--accent);font-weight:600;box-shadow:inset 3px 0 var(--accent)}
 #railnav [aria-current=page] .di{color:var(--accent)}
-#railnav #about{border-radius:0;padding:14px 24px;color:var(--fog);border-top:1px solid var(--rim)}
 .slim:not(.drawer) #railnav span:not(#seal),.slim:not(.drawer) .navset .micro{display:none}
 .slim:not(.drawer) #railnav button{padding:9px 0;justify-content:center;gap:0}
 .slim:not(.drawer) #sections{padding:0 8px}
@@ -147,7 +146,6 @@ body.inExplorer{background:var(--ground)}
    At shorter heights only the links scroll, with the logo and footer fixed. */
 @media(max-height:920px){
  #railnav #wordmark{min-height:64px;padding:10px 15px}
- #railnav #about{padding-block:10px}
  #railnav button[data-tab]{min-height:0;height:clamp(29px,calc((100vh - 198px)/12),38px);padding-block:0;font-size:13.5px}
  #sections{padding-bottom:7px}
  .navset+.navset{margin-top:10px}
@@ -155,7 +153,6 @@ body.inExplorer{background:var(--ground)}
 }
 @media(max-height:755px){
  #railnav #wordmark{min-height:56px;padding-block:6px}
- #railnav #about{padding-block:7px}
  #railnav button[data-tab]{height:clamp(28px,calc((100vh - 178px)/12),36px)}
  .navset+.navset{margin-top:7px}
  .navset .micro{margin-block:3px}

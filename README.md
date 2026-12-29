@@ -1,4 +1,4 @@
-# Dark Earth Companion · 1.4.0
+# Dark Earth Companion · 1.4.1
 
 An unofficial Windows guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
 
@@ -81,7 +81,7 @@ Keep the files from the second disc together under `Disk 2`. If a clip or room i
 - **Characters**, **Locations**, **Items** and **Cutscenes** show the game world. A complete matching installation provides 190 static 3D models, 407 background views and 31 films. The film player decodes the original CRH files directly.
 - Press **Ctrl+K** to search and **Ctrl+B** to fold the sidebar. Use **Alt+Left** and **Alt+Right** to revisit pages.
 
-The guide combines scene analysis, item and actor checks, observations from sample saves and walkthrough comparisons. See **Sources & limits** in the app. Reading order, related scenes and suggested routes are aids for exploring the branches. They cannot establish every earlier game state or predict an entire playthrough.
+The guide combines scene analysis, item and actor checks, observations from sample saves and walkthrough comparisons. Reading order, related scenes and suggested routes are aids for exploring the branches. They cannot establish every earlier game state or predict an entire playthrough.
 
 In **Items**, **Found in** links to locations with a pickup or a known way to obtain the item. **Appears in** marks a placed object. **Referenced in** covers other checks or dialogue. An item can depend on earlier choices.
 

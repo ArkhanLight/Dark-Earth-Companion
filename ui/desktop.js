@@ -19,7 +19,6 @@ const hub=$('hub'), glyphs={
  items:'M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22M8 4L17 9',
  films:'M3 5H21V19H3ZM7 5V19M17 5V19M3 10H7M3 14H7M17 10H21M17 14H21M10 9L14 12L10 15Z',
  line:'M3 4H21V17H10L5 21V17H3ZM7 9H17M7 13H14',
- guide:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M12 11V17M12 7V7.5',
  routes:'M12 21V15Q12 11 5 9V3M12 15Q12 11 19 9V3M2 6L5 3L8 6M16 6L19 3L22 6',
  world:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M2 12H22M12 2Q3 12 12 22Q21 12 12 2',
  after:'M6 15C-1 9 5 2 12 2S25 10 18 15V20H6ZM9 11H10M14 11H15M10 17V20M14 17V20',
@@ -35,7 +34,7 @@ const navGroups=[
  ['Game world','people','rooms','items','line','films'],
  ['Tools','fx','raw','saves']
 ];
-const titles={...views,rooms:'Locations',people:'Characters',raw:'Evidence',fx:'Consequences',guide:'Sources & limits'};
+const titles={...views,rooms:'Locations',people:'Characters',raw:'Evidence',fx:'Consequences'};
 const families={
  rooms:[['rooms','Location guide'],['teleport','Teleport']],
  items:[['items','Catalog'],['inventory','Live inventory']],
@@ -62,9 +61,9 @@ function sectionNav(next){
  const sections=families[parent]||[];
  document.body.classList.toggle('hasSections',!!sections.length);
  $('subnav').innerHTML=sections.map(([key,label])=>`<button data-section="${key}" onclick="switchView('${key}')" ${next===key?'aria-current="page"':''}>${label}</button>`).join('');
- const sel=document.querySelector('[data-tab="'+parent+'"]')||$('about');
+ const sel=document.querySelector('[data-tab="'+parent+'"]');
  document.querySelectorAll('#railnav [aria-current]').forEach(el=>el.removeAttribute('aria-current'));sel.setAttribute('aria-current','page');
- if(sel!==$('about'))sel.scrollIntoView({block:'nearest'})
+ sel.scrollIntoView({block:'nearest'})
 }
 let lastPath=null;
 const kindLabel={card:'Scene',item:'Item',person:'Character',room:'Location',line:'Dialogue',film:'Film',flag:'State field'};
@@ -74,7 +73,6 @@ function chromeInit(){
  $('seal').innerHTML=sunRing;
  for(const [id,key] of Object.entries({fold:'fold',prevView:'left',nextView:'right',hubClose:'close',marks:'marks',onTop:'pin'}))$(id).innerHTML=icon(key);
  $('look').innerHTML=icon('look')+'<span>Search everything</span><kbd>Ctrl K</kbd>';
- $('about').innerHTML=icon('guide')+'<span>Sources &amp; limits</span>';
  $('sections').innerHTML=navGroups.map(([name,...keys])=>{
  const body=keys.map(k=>`<button data-tab="${k}" title="${titles[k]}" onclick="document.body.classList.remove('drawer');switchView('${k}')">${icon(k)}<span>${titles[k]}</span></button>`).join('');
  return `<div class="navset" role="group" aria-label="${name}"><div class="micro">${name}</div>${body}</div>`
@@ -255,7 +253,7 @@ async function nativeCheck(){
   document.querySelector('[data-mode='+mode+']').click();
   $('preferences').close();
   const tabs=[...$('sections').querySelectorAll('.navset > button[data-tab]')].map(b=>b.dataset.tab);
-  if(tabs.length!==12||arr(views).some(k=>k!=='guide'&&!tabs.includes(parentView(k))))throw Error('sidebar');
+  if(tabs.length!==12||arr(views).some(k=>!tabs.includes(parentView(k))))throw Error('sidebar');
   paths.check();playthrough.check();
   if(itemLocations(25)[0]?.[0]!=='Found in'||itemLocations(25)[0][1][0]!==1)throw Error('bedroom clothing');
   if(itemLocations(43)[0][1].includes(11)||itemLocations(13)[0][0]!=='Referenced in')throw Error('item references');
