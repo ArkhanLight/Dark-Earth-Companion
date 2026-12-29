@@ -31,7 +31,7 @@ const travelDesk=(()=>{
     <p class="intro">Choose a destination to preview its entrance. Only the Teleport button moves Arkhan in the game.</p>
     <div class="travelGrid">
      <section class="travelPicker">
-      <div class="travelCount"><b>Destinations</b><span>${installed?rooms.filter(r=>r.available).length+' of '+rooms.length+' installed':rooms.length+' entrances'}</span></div>
+      <div class="travelCount"><b>Destinations</b><span>${installed?rooms.filter(r=>r.available).length+' of '+rooms.length+' ready':rooms.length+' entrances'}</span></div>
       <input type="search" placeholder="Find a destination…" aria-label="Find a destination">
       <div id="travelList" aria-label="Destinations"></div>
      </section>
@@ -73,11 +73,11 @@ const travelDesk=(()=>{
    const matches=sorted.filter(r=>find(room(r.id),search.value));
    menu.innerHTML=matches.map(r=>`<button data-destination="${r.id}">
        <small>${lbl(r.id)}</small><span>${esc(places[r.id])}</span>
-       ${installed&&!r.available?'<small>Missing files</small>':''}</button>`).join('')||'<p class="sm">No matching rooms.</p>';
+       ${installed&&!r.available?'<small>'+(r.onDisc?'Disk 2':'Missing files')+'</small>':''}</button>`).join('')||'<p class="sm">No matching rooms.</p>';
    controls()
   }
   function showRoom(){
-   const {id,from,available}=selected;
+   const {id,from,available,onDisc}=selected;
    current=[view,id,'',''];
    const image=CAMERAS[id]?.[0];
    preview.innerHTML=image?'<img alt="'+esc(places[id])+' preview" src="/gallery/'+esc(image)+'.gif">':'';
@@ -86,7 +86,8 @@ const travelDesk=(()=>{
      ${from?'<p>Enter from <strong>'+esc(places[from])+'</strong></p>':''}`;
    $('travelCaution').innerHTML=!from?'This location has no supported entrance. Choose a destination from the list.':
     !installed?'Select the English PC 1.1 folder in Options to use Teleport.':
-    !available?`Dark Earth needs the room files in <b>datas/${lbl(id)}</b> and its matching <b>LIEU${num(id)}.DLL</b>. The guide can preview files inside Disk 2 even when the game cannot load them.`:
+    onDisc?`<b>Found on Disk 2.</b> The guide can preview this room from Disk 2. For teleporting, the game looks for <b>datas/${lbl(id)}</b> in the main folder. Travel is disabled while those files are outside the game’s search path.`:
+    !available?`<b>Incomplete installation.</b> Check the files in <b>datas/${lbl(id)}</b> and the matching <b>LIEU${num(id)}.DLL</b> next to the game executable.`:
     '<b>Save in a separate slot first.</b> Entering a room can start events, skip choices or leave you stuck. Reload that save to go back.';
    note(live?.message);
    controls()

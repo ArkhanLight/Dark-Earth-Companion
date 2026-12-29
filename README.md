@@ -22,7 +22,11 @@ An unofficial Windows guide to **Dark Earth** (1997), written for the English PC
 
 This experimental tool asks the running English PC 1.1 game to change rooms. A room’s own script determines Arkhan’s placement, characters and events. Travel can bypass story steps, start a scene immediately or leave you stuck. Reload your separate save to go back. The companion does not write save files, install game assets or add journal entries.
 
-There are 29 selected destinations. **Missing files** means the game cannot load all the required room data from its main folder. For example, the guide can show Konkalite prison from `Disk 2/datas/L32`, but the game needs that room under `datas/L32` in the active installation. Use your normal game setup with the appropriate disc data and reopen the tab. Special transitions, underwater sequences and the ending are excluded.
+There are 29 selected destinations. Special transitions, underwater sequences and the ending are excluded. Room lighting changes with the story. You can travel from a lit or dark version of a room once Arkhan has control.
+
+- **Disk 2** means the guide found the room in the second disc folder. Teleport needs Dark Earth to load the room from the main installation. For example, Lower City streets requires `datas/L14/L14.DAT` there.
+- **Missing files** means the game’s room script or required data is incomplete. Check your installation, then reopen the tab.
+- For a local two-disc installation, keep the original `Disk 2` folder intact. With Dark Earth closed, copy missing files from its `datas`, `dialog` and `sc` folders into their matching folders in the main game directory. Skip existing files. Reopen Teleport to check the count.
 
 ## Live inventory
 

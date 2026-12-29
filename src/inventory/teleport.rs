@@ -41,20 +41,25 @@ const DOORS: &[(u8, u8)] = &[
 const ROOM: usize = 0xb7b04;
 const FRAME: usize = 0x105c78;
 const SCRIPT: usize = 0x105c40;
+// Foreground queue length. This includes the camera sequence on entering
+// Dhorkan’s office, even when the movement lock is clear. The global activity
+// flag also includes background loops such as the Silver Reed performance.
+const FOREGROUND_COUNT: usize = 0xfc190;
 const IDLE: u32 = u32::MAX;
 pub(super) fn changing_room(game: &Game) -> Result<bool> {
     Ok(game.word(Field::Request as usize)? != IDLE)
 }
-const BUSY: &str =
-    "Wait until Arkhan can move freely. Close menus, finish dialogue and sheathe any weapon.";
 const CHANGED: &str = "The game changed. Check Arkhan’s location and try again.";
 const MISSING: &str = "Room files missing from the game’s main folder. Travel is unavailable.";
 
-// Only these four 32-bit data fields have a write path. Request must be last.
+// Only these five 32-bit data fields have a write path. Request must be last.
 #[derive(Clone, Copy, PartialEq, Debug)]
 #[repr(usize)]
 enum Field {
     Entrance = SCRIPT + 0x18,
+    // L suffix of the room's camera and animation files. This is a persistent
+    // lighting variant, including during ordinary play in the Great Square.
+    Lighting = 0xb52e0,
     CameraCopy = 0x106bd0,
     Camera = 0xb3064,
     Request = 0xb7278,
@@ -69,15 +74,24 @@ fn door(target: u8) -> Option<u8> {
 }
 
 fn files(root: &Path, id: u8) -> bool {
+    module_present(root, id) && room_data(root, id)
+}
+
+fn module_present(root: &Path, id: u8) -> bool {
+    root.join(format!("LIEU{id:02}.DLL"))
+        .metadata()
+        .is_ok_and(|m| m.is_file() && m.len() > 0)
+}
+
+// Both discs use the same structure. Room scripts stay next to the executable,
+// even if only the second disc contains a given room's data.
+fn room_data(root: &Path, id: u8) -> bool {
     let name = format!("L{id:02}");
     let dir = root.join("datas").join(&name);
     // The guide also searches Disk 2. The game expects these files directly
     // under datas and stops at a Libsys error if they are absent.
     let present = |p: PathBuf| p.metadata().is_ok_and(|m| m.is_file() && m.len() > 0);
-    if !present(root.join(format!("LIEU{id:02}.DLL")))
-        || !present(dir.join(format!("{name}.DAT")))
-        || !present(dir.join(format!("{name}.INF")))
-    {
+    if !present(dir.join(format!("{name}.DAT"))) || !present(dir.join(format!("{name}.INF"))) {
         return false;
     }
     // A room preview alone isn't enough. Check the original camera backgrounds,
@@ -109,18 +123,56 @@ struct Origin {
     room: u8,
     form: u32,
     camera: u32,
+    lighting: u32,
 }
 
 impl Origin {
     fn revision(self, link: &Link) -> String {
         format!(
-            "{}-{}-{}-{}",
+            "{}-{}-{}-{}-{}",
             link.token(),
             self.room,
             self.form,
-            self.camera
+            self.camera,
+            self.lighting
         )
     }
+}
+
+// The normal scene-change action carries a destination lighting argument.
+// Use the ordinary entrance branch for these doors. The engine converts
+// a negative lighting argument to zero. Never inherit the previous room's L suffix.
+fn doorway_lighting(target: u8, form: u32, read: impl Fn(usize) -> Result<u32>) -> Result<u32> {
+    Ok(match target {
+        4 => u32::from(form >= 2 && read(0xb40)? >= 4),
+        6 => u32::from(form == 1 || read(0xb34)? != 1),
+        8 if read(0xb4c)? == 3 => 2,
+        8 => u32::from(read(0xf20)? == 1 || read(0xe48)? != 0),
+        10 if form > 1 => match read(0xb4c)? {
+            progress @ 0..=2 => progress + 1,
+            _ => return Err("The original Great Square has been replaced by the ruined square in this part of the story.".into()),
+        },
+        23 => u32::from(read(0xb4c)? >= 3),
+        27 => u32::from(read(0xb04)? == 2),
+        29 => u32::from(matches!(read(0xb38)?, 1 | 2)),
+        _ => 0,
+    })
+}
+
+fn check_actions([interact, weapon, attack, lock, target]: [u32; 5], queued: u32) -> Result<()> {
+    if attack != 0 || target != 0 {
+        return Err("Combat is active. Wait for the encounter to end.".into());
+    }
+    if weapon != 0 {
+        return Err("Sheathe Arkhan’s weapon before teleporting.".into());
+    }
+    if lock != 0 || queued != 0 {
+        return Err("A scripted action or dialogue is still running.".into());
+    }
+    if interact != 0 {
+        return Err("Release the interaction key before teleporting.".into());
+    }
+    Ok(())
 }
 
 trait Travel {
@@ -129,15 +181,19 @@ trait Travel {
     fn same_room(&self, origin: Origin) -> Result<bool>;
     fn can_restore(&self, origin: Origin) -> Result<bool>;
 
-    fn request(&self, origin: Origin, target: u8) -> Result<()> {
+    fn request(&self, origin: Origin, target: u8, lighting: u32) -> Result<()> {
         let from = door(target).ok_or("Unsupported destination.")?;
         if origin.room == target {
             return Err("Arkhan is already here.".into());
+        }
+        if lighting > 3 {
+            return Err(CHANGED.into());
         }
         let fields = [
             (Entrance, u32::from(origin.room), u32::from(from)),
             (CameraCopy, origin.camera, 0),
             (Camera, origin.camera, 0),
+            (Lighting, origin.lighting, lighting),
         ];
         let mut prepared = 0;
         let result = (|| {
@@ -203,17 +259,30 @@ impl Travel for Game {
             && self.word(SCRIPT + 0x194)? == origin.form
             && self.word(0xb33f0)? == 0
             && self.word(0xdd9b4)? == 1
-            && self.word(0xb52e0)? == 0
             && self.get(Request)? == IDLE)
     }
     fn same_room(&self, origin: Origin) -> Result<bool> {
-        Ok(self.can_restore(origin)?
-            && self.read::<12>(SCRIPT + 0xc)? == [0; 12] // interact, weapon, attack
-            && self.read::<8>(SCRIPT + 0x30)? == [0; 8]) // action lock, combat target
+        self.check_actions()?;
+        self.can_restore(origin)
     }
 }
 
 impl Game {
+    fn check_actions(&self) -> Result<()> {
+        // V19c is the selected item. It can stay set indefinitely after use.
+        let input = self.read::<12>(SCRIPT + 0xc)?;
+        let combat = self.read::<8>(SCRIPT + 0x30)?;
+        check_actions(
+            [
+                number(&input),
+                number(&input[4..]),
+                number(&input[8..]),
+                number(&combat),
+                number(&combat[4..]),
+            ],
+            self.word(FOREGROUND_COUNT)?,
+        )
+    }
     fn location(&self) -> Result<u8> {
         let screen = self.screen()?;
         if screen.inventory {
@@ -232,15 +301,19 @@ impl Game {
             room,
             form: self.word(SCRIPT + 0x194)?,
             camera: self.get(Camera)?,
+            lighting: self.get(Lighting)?,
         };
         if (door(room).is_none() && !matches!(room, 21 | 24 | 34 | 46)) || origin.form > 3 {
             return Err("Return to an ordinary city location before teleporting.".into());
         }
-        if origin.camera > 255
-            || self.get(CameraCopy)? != origin.camera
-            || !self.same_room(origin)?
-        {
-            return Err(BUSY.into());
+        if origin.camera > 255 || self.get(CameraCopy)? != origin.camera {
+            return Err("Wait for the camera to finish changing.".into());
+        }
+        if origin.lighting > 3 {
+            return Err("This room uses an unrecognized lighting setting.".into());
+        }
+        if !self.same_room(origin)? {
+            return Err(CHANGED.into());
         }
         Ok(origin)
     }
@@ -269,9 +342,10 @@ fn travel(link: &mut Link, root: &Path, target: u8, revision: &str) -> Result<Va
     if game.origin(game.location()?)? != origin {
         return Err(CHANGED.into());
     }
+    let lighting = doorway_lighting(target, origin.form, |offset| game.word(SCRIPT + offset))?;
     link.undo = None;
     link.generation += 1;
-    game.request(origin, target)?;
+    game.request(origin, target, lighting)?;
     // Only the read side can confirm arrival. Never resend on timeout.
     Ok(json!({"requested":target}))
 }
@@ -294,19 +368,42 @@ pub async fn teleport(
         let store = app.state::<Inventory>();
         let mut slot = store.0.lock().map_err(|_| GONE)?;
         if action == "list" {
-            let rooms: Vec<_> = DOORS.iter().map(|&(id, from)| {
-                json!({"id":id,"from":from,"available":lib.root.as_deref().is_some_and(|p|files(p,id))})
-            }).collect();
-            return Ok(json!({"rooms":rooms,"linked":slot.is_some(),"installed":lib.root.is_some()}));
+            let rooms: Vec<_> = DOORS
+                .iter()
+                .map(|&(id, from)| {
+                    let root = lib.root.as_deref();
+                    let available = root.is_some_and(|p| files(p, id));
+                    let on_disc = !available
+                        && root.is_some_and(|p| {
+                            module_present(p, id) && room_data(&p.join("Disk 2"), id)
+                        });
+                    json!({"id":id,"from":from,"available":available,"onDisc":on_disc})
+                })
+                .collect();
+            return Ok(
+                json!({"rooms":rooms,"linked":slot.is_some(),"installed":lib.root.is_some()}),
+            );
         }
-        let root = lib.root.as_deref().ok_or("Choose your game folder in Options first.")?;
-        if action == "connect" && slot.is_none() { *slot = Some(Link::connect(root)?); }
+        let root = lib
+            .root
+            .as_deref()
+            .ok_or("Choose your game folder in Options first.")?;
+        if action == "connect" && slot.is_none() {
+            *slot = Some(Link::connect(root)?);
+        }
         let link = slot.as_mut().ok_or("Connect to your game first.")?;
-        if action == "move" { return travel(link,root,target,&revision) }
-        if !matches!(action.as_str(),"status"|"connect") {return Err("Unknown travel action.".into())}
-        let game = match link.game(root,false) {
+        if action == "move" {
+            return travel(link, root, target, &revision);
+        }
+        if !matches!(action.as_str(), "status" | "connect") {
+            return Err("Unknown travel action.".into());
+        }
+        let game = match link.game(root, false) {
             Ok(game) => game,
-            Err(e) => { *slot = None; return Err(e) }
+            Err(e) => {
+                *slot = None;
+                return Err(e);
+            }
         };
         let room = match game.location() {
             Ok(room) => room,
@@ -316,7 +413,9 @@ pub async fn teleport(
             Ok(origin) => Ok(json!({"room":room,"revision":origin.revision(link)})),
             Err(e) => Ok(json!({"room":room,"message":e})),
         }
-    }).await.map_err(|_| "Could not check the current location.")?
+    })
+    .await
+    .map_err(|_| "Could not check the current location.")?
 }
 
 #[cfg(test)]
@@ -328,10 +427,13 @@ mod tests {
         room: 1,
         form: 1,
         camera: 3,
+        lighting: 0,
     };
     struct Replica {
+        active: u8,
         entrance: Cell<u32>,
         camera: Cell<u32>,
+        lighting: Cell<u32>,
         mirror: Cell<u32>,
         request: Cell<u32>,
         interrupted: Cell<bool>,
@@ -341,8 +443,10 @@ mod tests {
     impl Default for Replica {
         fn default() -> Self {
             Self {
+                active: 1,
                 entrance: Cell::new(1),
                 camera: Cell::new(3),
+                lighting: Cell::new(0),
                 mirror: Cell::new(3),
                 request: Cell::new(IDLE),
                 interrupted: Cell::new(false),
@@ -357,6 +461,7 @@ mod tests {
                 Entrance => &self.entrance,
                 CameraCopy => &self.mirror,
                 Camera => &self.camera,
+                Lighting => &self.lighting,
                 Request => &self.request,
             }
         }
@@ -377,7 +482,7 @@ mod tests {
             Ok(!self.interrupted.get() && self.can_restore(origin)?)
         }
         fn can_restore(&self, origin: Origin) -> Result<bool> {
-            Ok(origin == SOURCE && self.request.get() == IDLE)
+            Ok(origin.room == self.active && self.request.get() == IDLE)
         }
     }
 
@@ -385,33 +490,81 @@ mod tests {
     fn only_a_valid_door_can_publish_a_request() {
         let room = Replica::default();
         for target in [0, 1, 24, 34, 35, 43, 46, 52, 55, 99, 255] {
-            assert!(room.request(SOURCE, target).is_err());
+            assert!(room.request(SOURCE, target, 0).is_err());
         }
         room.interrupted.set(true);
-        assert!(room.request(SOURCE, 32).is_err());
+        assert!(room.request(SOURCE, 32, 0).is_err());
         room.interrupted.set(false);
         room.request.set(6);
-        assert!(room.request(SOURCE, 32).is_err());
+        assert!(room.request(SOURCE, 32, 0).is_err());
         assert_eq!(room.request.get(), 6);
         assert!(room.log.borrow().is_empty());
         room.request.set(IDLE);
-        room.request(SOURCE, 32).unwrap();
+        room.request(SOURCE, 32, 0).unwrap();
         assert_eq!(
             *room.log.borrow(),
             [(Entrance, 31), (CameraCopy, 0), (Camera, 0), (Request, 32)]
         );
-        assert!(room.request(SOURCE, 2).is_err());
+        assert!(room.request(SOURCE, 2, 0).is_err());
         assert_eq!(room.request.get(), 32);
     }
 
     #[test]
+    fn great_square_lighting_is_not_an_action_lock() {
+        let origin = Origin {
+            room: 10,
+            form: 2,
+            camera: 0,
+            lighting: 1,
+        };
+        let room = Replica {
+            active: 10,
+            entrance: Cell::new(10),
+            lighting: Cell::new(1),
+            camera: Cell::new(0),
+            mirror: Cell::new(0),
+            ..Default::default()
+        };
+        assert!(check_actions([0; 5], 0).is_ok());
+        room.request(origin, 1, 0).unwrap();
+        assert_eq!(
+            *room.log.borrow(),
+            [(Entrance, 2), (Lighting, 0), (Request, 1)]
+        );
+        for n in 0..=2 {
+            assert_eq!(
+                doorway_lighting(10, 2, |offset| {
+                    assert_eq!(offset, 0xb4c);
+                    Ok(n)
+                })
+                .unwrap(),
+                n + 1
+            );
+        }
+        assert!(doorway_lighting(10, 2, |_| Ok(3)).is_err());
+        assert_eq!(doorway_lighting(10, 1, |_| Ok(0)).unwrap(), 0);
+        for i in 0..5 {
+            let mut active = [0; 5];
+            active[i] = 1;
+            assert!(check_actions(active, 0).is_err());
+        }
+    }
+
+    #[test]
+    fn wait_for_the_script_even_after_the_movement_lock_clears() {
+        assert!(check_actions([0; 5], 8).unwrap_err().contains("scripted"));
+        assert!(check_actions([0; 5], 0).is_ok());
+    }
+
+    #[test]
     fn failure_before_dispatch_restores_the_original_door_and_camera() {
-        for field in [Entrance, CameraCopy, Camera, Request] {
+        for field in [Entrance, CameraCopy, Camera, Lighting, Request] {
             let room = Replica {
                 fail: Some(field),
                 ..Default::default()
             };
-            assert!(room.request(SOURCE, 32).is_err());
+            assert!(room.request(SOURCE, 10, 1).is_err());
+            assert_eq!(room.lighting.get(), 0);
             assert_eq!(room.entrance.get(), 1);
             assert_eq!(room.camera.get(), 3);
             assert_eq!(room.mirror.get(), 3);
