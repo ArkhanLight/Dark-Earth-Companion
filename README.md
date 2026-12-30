@@ -4,8 +4,6 @@ An unofficial Windows guide to **Dark Earth** (1997), written for the English PC
 
 Feel free to join the Dark Earth Discord: https://discord.gg/jnpa9mYfhR
 
-**[Download the stable Windows app](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest/download/Dark-Earth-Companion.exe)** · [Release notes and checksum](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest) · [Full changelog](CHANGELOG.md)
-
 ![The companion’s sun map with chapters and story connections](docs/brain-map.png)
 
 ## First launch
