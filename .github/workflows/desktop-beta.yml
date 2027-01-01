@@ -55,11 +55,18 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends wine wine32:i386 xvfb xauth libwebkit2gtk-4.1-0 libayatana-appindicator3-1
           export WINEARCH=win32 WINEPREFIX="$RUNNER_TEMP/companion-test"
-          xvfb-run -a wineboot --init
-          xvfb-run -a wine link/test-link.exe --test-threads=1
           chmod +x link/native-tests
-          DE_TEST_PREFIX="$WINEPREFIX" timeout 90s xvfb-run -a link/native-tests --ignored --exact inventory::tests::native_wine_round_trip | tee result.txt
+          # A new prefix may have no on-disk registry until wineserver exits.
+          # Complete that first initialization before testing an existing prefix.
+          export DE_TEST_PREFIX="$WINEPREFIX"
+          timeout 150s xvfb-run -a bash -euo pipefail <<'TEST'
+          wineboot --init
+          wineserver -w
+          test -d "$WINEPREFIX/drive_c" && test -f "$WINEPREFIX/system.reg" || { ls -la "$WINEPREFIX"; exit 1; }
+          wine link/test-link.exe --test-threads=1
+          link/native-tests --ignored --exact inventory::tests::native_wine_round_trip | tee result.txt
           grep -q '1 passed' result.txt
+          TEST
   desktop:
     needs: helper
     strategy:
