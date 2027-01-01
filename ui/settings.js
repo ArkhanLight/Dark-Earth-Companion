@@ -53,7 +53,7 @@ const settings=(()=>{
      ${Object.entries(colors).map(([id,name])=>`<button type="button" class="swatch" data-swatch="${id}" title="${name}" aria-label="${name}"><span aria-hidden="true">✓</span></button>`).join('')}
     </div>
    </div>
-   ${first?'':`<div class="prefGroup updateGroup">
+   ${first||!windowsHost?'':`<div class="prefGroup updateGroup">
     <div><label><input id="updateAuto" type="checkbox"> Check for updates at startup</label>
      <p>You choose whether to download each update and when to restart.</p>
      <p id="updateStatus" role="status"></p></div>
@@ -66,6 +66,7 @@ const settings=(()=>{
    </div>`:'<p class="prefNote">Changes save automatically. Choosing a new game folder reloads the guide. Your bookmarks and runs stay on this computer.</p>'}
   </form>`;
   const input=$('gamePath');
+  if(!windowsHost)input.placeholder=macHost?'/Users/you/Games/Dark Earth':'/home/you/Games/Dark Earth';
   input.value=current;
   if(first&&!APP.path&&APP.hint)$('folderInfo').textContent='Check this folder or browse for another installation.';
   const path=()=>input.value.trim().replace(/^"|"$/g,'').trim();

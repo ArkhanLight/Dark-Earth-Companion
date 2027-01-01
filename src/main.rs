@@ -1,11 +1,13 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod assets;
 mod catalog;
 mod film;
 mod gallery;
 mod install;
+#[cfg(windows)]
 mod inventory;
+#[cfg(windows)]
 mod updates;
 
 use std::{sync::RwLock, time::Duration};
@@ -56,7 +58,7 @@ async fn choose_folder(state: State<'_, Companion>) -> Result<Option<String>, St
 async fn save_folder(
     path: String,
     state: State<'_, Companion>,
-    live: State<'_, inventory::Inventory>,
+    app: AppHandle,
 ) -> Result<(), String> {
     state.editable()?;
     let _guard = state
@@ -72,13 +74,19 @@ async fn save_folder(
         .library
         .write()
         .map_err(|_| "Could not refresh the game library.")? = next;
-    live.reset();
+    #[cfg(windows)]
+    app.state::<inventory::Inventory>().reset();
+    #[cfg(not(windows))]
+    let _ = app;
     Ok(())
 }
 
 #[tauri::command]
-fn finish_check(app: AppHandle, state: State<'_, Companion>, ok: bool) {
+fn finish_check(app: AppHandle, state: State<'_, Companion>, ok: bool, error: Option<String>) {
     if state.check {
+        if let Some(message) = error {
+            eprintln!("UI check failed: {message}");
+        }
         app.exit(if ok { 0 } else { 3 });
     }
 }
@@ -94,12 +102,13 @@ fn main() -> tauri::Result<()> {
     let check = std::env::args_os().any(|a| a == "--check");
     let library = assets::Library::new(check);
     let links = library.catalog.references.clone();
-    tauri::Builder::default()
-        .manage(Companion {
-            library: RwLock::new(library),
-            changing: Default::default(),
-            check,
-        })
+    let builder = tauri::Builder::default().manage(Companion {
+        library: RwLock::new(library),
+        changing: Default::default(),
+        check,
+    });
+    #[cfg(windows)]
+    let builder = builder
         .manage(updates::Pending::default())
         .manage(inventory::Inventory::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -114,7 +123,16 @@ fn main() -> tauri::Result<()> {
             updates::check_update,
             updates::download_update,
             updates::restart_updated,
-        ])
+        ]);
+    #[cfg(not(windows))]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        pin_window,
+        title_theme,
+        choose_folder,
+        save_folder,
+        finish_check,
+    ]);
+    builder
         // Keep the 1.0 origin so bookmarks and theme preferences survive an upgrade.
         .register_asynchronous_uri_scheme_protocol("sparta", |ctx, req, responder| {
             let app = ctx.app_handle().clone();

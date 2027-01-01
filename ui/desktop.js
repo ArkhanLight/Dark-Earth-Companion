@@ -35,9 +35,14 @@ const navGroups=[
  ['Tools','fx','raw','saves']
 ];
 const titles={...views,rooms:'Locations',people:'Characters',raw:'Evidence',fx:'Consequences'};
+const windowsHost=APP.platform==='windows',macHost=APP.platform==='macos';
+if(!windowsHost){
+ delete views.teleport;
+ delete views.inventory;
+}
 const families={
- rooms:[['rooms','Location guide'],['teleport','Teleport']],
- items:[['items','Catalog'],['inventory','Live inventory']],
+ rooms:windowsHost?[['rooms','Location guide'],['teleport','Teleport']]:[],
+ items:windowsHost?[['items','Catalog'],['inventory','Live inventory']]:[],
  journey:[['journey','Chapter guide'],['routes','All choices'],['home','Main routes']],
  timeline:[['timeline','Timeline'],['world','Story events']],
  people:[['people','Characters & loot'],['ties','Relationships']],
@@ -72,7 +77,8 @@ let activeScene=2,marked=new Set(local.get('marks',[]).filter(n=>GRAPH[n])),trai
 function chromeInit(){
  $('seal').innerHTML=sunRing;
  for(const [id,key] of Object.entries({fold:'fold',prevView:'left',nextView:'right',hubClose:'close',marks:'marks',onTop:'pin'}))$(id).innerHTML=icon(key);
- $('look').innerHTML=icon('look')+'<span>Search everything</span><kbd>Ctrl K</kbd>';
+ $('look').innerHTML=icon('look')+'<span>Search everything</span><kbd>'+(macHost?'⌘ K':'Ctrl K')+'</kbd>';
+ if(macHost)$('fold').title='Toggle sidebar (⌘ B)';
  $('sections').innerHTML=navGroups.map(([name,...keys])=>{
  const body=keys.map(k=>`<button data-tab="${k}" title="${titles[k]}" onclick="document.body.classList.remove('drawer');switchView('${k}')">${icon(k)}<span>${titles[k]}</span></button>`).join('');
  return `<div class="navset" role="group" aria-label="${name}"><div class="micro">${name}</div>${body}</div>`
@@ -147,8 +153,9 @@ document.addEventListener('keydown',e=>{
  if($('ivConfirm')?.open){e.stopImmediatePropagation();return}
  if(playthrough.locked()){e.stopImmediatePropagation();return}
  if(settings.locked()){if(e.key==='Escape'||e.ctrlKey||e.altKey)e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();$('preferences').querySelector('.prefClose')?.click()}return}
- if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(!panel.open)finder();return}
- if(e.ctrlKey&&e.key.toLowerCase()==='b'){e.preventDefault();$('fold').click();return}
+ const shortcut=macHost?e.metaKey:e.ctrlKey;
+ if(shortcut&&e.key.toLowerCase()==='k'){e.preventDefault();if(!panel.open)finder();return}
+ if(shortcut&&e.key.toLowerCase()==='b'){e.preventDefault();$('fold').click();return}
  if(e.key==='Escape'&&hub.open){e.preventDefault();e.stopImmediatePropagation();hub.close();return}
  if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(panel.open)stack.length>1?previous():closePanel();else travel(e.key==='ArrowLeft'?-1:1)}
 },true);
@@ -295,14 +302,19 @@ async function nativeCheck(){
    })
   };
   paletteChecks(['.jtE','.jfilters .chip:not(.active)','.jfilters .active','.jrefs .chip','.noprint']);
-  go('rooms',32);switchView('teleport');
-  await travelDesk.ready();
-  if(current[1]!==32||!$('travelGo')?.disabled||!$('travelList').querySelector('[data-destination="32"]'))throw Error('offline teleport');
-  switchView('rooms');
+  go('rooms',32);
+  if(windowsHost){
+   switchView('teleport');
+   await travelDesk.ready();
+   if(current[1]!==32||!$('travelGo')?.disabled||!$('travelList').querySelector('[data-destination="32"]'))throw Error('offline teleport');
+   switchView('rooms');
+  }else if(families.rooms.length||families.items.length||$('updateAction'))throw Error('platform controls');
   if($('roomlist')?.value!=='32')throw Error('location selection');
-  go('inventory');
-  if(!$('ivConnection')||$('ivCatalog').children.length!==98||$('ivView').querySelector('.ivTile[draggable=true]'))throw Error('offline inventory');
-  paletteChecks(['.ivTile','.ivBag>section'],'borderTopColor');
+  if(windowsHost){
+   go('inventory');
+   if(!$('ivConnection')||$('ivCatalog').children.length!==98||$('ivView').querySelector('.ivTile[draggable=true]'))throw Error('offline inventory');
+   paletteChecks(['.ivTile','.ivBag>section'],'borderTopColor');
+  }
   go('explorer',43);await tracePanel(43);
   if(document.querySelectorAll('.xhop').length!==2||$('via')?.options.length!==3)throw Error('trace');
   hub.close();await new Promise(r=>setTimeout(r,80));await finder();$('xq').value='Kalhi';await searchAll();
@@ -333,6 +345,6 @@ async function nativeCheck(){
    closePanel()
   }
   await window.__TAURI__.core.invoke('finish_check',{ok:true})
- }catch(e){console.error(e);await window.__TAURI__.core.invoke('finish_check',{ok:false})}
+ }catch(e){console.error(e);await window.__TAURI__.core.invoke('finish_check',{ok:false,error:String(e)+' '+(e.stack||'')})}
 }
-if(SELF_TEST)nativeCheck();else updates.init();
+if(SELF_TEST)nativeCheck();else if(windowsHost)updates.init();

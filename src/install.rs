@@ -4,14 +4,14 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+#[cfg(windows)]
 use windows::{
     Win32::{System::Com::*, UI::Shell::*},
     core::w,
 };
 
 pub fn home() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
+    dirs::data_local_dir()
         .unwrap_or_else(std::env::temp_dir)
         .join(if std::env::args_os().any(|a| a == "--preview-profile") {
             "Dark Earth Companion Preview"
@@ -20,6 +20,20 @@ pub fn home() -> PathBuf {
         })
 }
 
+#[cfg(not(windows))]
+pub fn choose() -> Result<Option<String>, String> {
+    rfd::FileDialog::new()
+        .set_title("Choose your Dark Earth game folder")
+        .pick_folder()
+        .map(|path| {
+            path.into_os_string()
+                .into_string()
+                .map_err(|_| "Please choose a folder with a UTF-8 path.".to_string())
+        })
+        .transpose()
+}
+
+#[cfg(windows)]
 pub fn choose() -> Result<Option<String>, String> {
     // A dedicated STA owns the shell objects and releases them before COM exits.
     unsafe fn dialog() -> windows::core::Result<Option<String>> {

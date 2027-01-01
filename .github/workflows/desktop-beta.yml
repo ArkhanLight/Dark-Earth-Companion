@@ -1,0 +1,73 @@
+name: macOS and Linux beta
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/mac-linux]
+    tags: ['v*-beta.*']
+
+permissions:
+  contents: read
+
+# Keep these builds separate from the signed Windows update channel.
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            name: macOS-Apple-Silicon
+          - os: macos-15-intel
+            name: macOS-Intel
+          - os: ubuntu-22.04
+            name: Linux-x86_64
+          - os: ubuntu-24.04-arm
+            name: Linux-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_TERM_COLOR: never
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Linux build and test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libwayland-dev xvfb xauth dbus-x11 gstreamer1.0-plugins-good
+      - name: Select stable Rust
+        run: |
+          rustup default stable
+          rustc --version
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: beta-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Compile
+        run: cargo build --locked --release
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Run Rust tests
+        run: cargo test --locked --release
+      - name: Package and smoke test
+        run: bash tools/desktop-beta.sh "${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: release/beta/*
+          if-no-files-found: error
+          retention-days: 7

@@ -111,6 +111,7 @@ impl Library {
             "backgrounds":cameras.as_object().unwrap().values().filter_map(|v|v.as_array()).map(Vec::len).sum::<usize>(),
             "disc2":root.as_ref().is_some_and(|p|p.join("Disk 2/dialog").is_dir() || p.join("dialog/L39/L39D24.WAV").is_file()),
             "voices":root.as_ref().is_some_and(|p|p.join("dialog/L01/L01D03.WAV").is_file()),
+            "platform":std::env::consts::OS,
             "version":env!("CARGO_PKG_VERSION")});
         if root.is_none() {
             for v in guide["dialogs"].as_object_mut().unwrap().values_mut() {

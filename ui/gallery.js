@@ -310,7 +310,7 @@ const gallery = (() => {
   if(e.key==='Escape'||(e.altKey&&e.key.startsWith('Arrow'))){
    e.preventDefault();e.stopImmediatePropagation();big.close();return
   }
-  if(e.ctrlKey&&['b','k'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation();return}
+  if((e.ctrlKey||e.metaKey)&&['b','k'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation();return}
   const view=big.querySelector('de-room');
   if(view&&e.target.tagName!=='SELECT'&&['ArrowLeft','ArrowRight'].includes(e.key)){
    e.preventDefault();view.show(view.at+(e.key==='ArrowRight'?1:-1))
