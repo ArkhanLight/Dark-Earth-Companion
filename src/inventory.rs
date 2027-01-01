@@ -1,8 +1,9 @@
 //! Dark Earth 1.1 (English PC). The UI never supplies a process, address or raw bytes.
 //! Both live tools use one verified link to the configured game. Their write
 //! paths are separate and only accept the specific fields each tool needs.
-pub mod teleport;
-use crate::Companion;
+#[path = "inventory/teleport.rs"]
+mod teleport;
+use crate::link_request::Request;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -12,7 +13,7 @@ use std::{
     sync::Mutex,
     time::Duration,
 };
-use tauri::State;
+
 use windows::{
     Win32::{
         Foundation::{CloseHandle, FILETIME, HANDLE},
@@ -484,7 +485,11 @@ impl Link {
                 let pid = entry.th32ProcessID;
                 if let Ok(handle) = open(pid, false) {
                     let path = image(&handle)?;
-                    if path == root.join(&file) {
+                    if path == root.join(&file)
+                        || (path.parent().is_some_and(|parent| {
+                            same_file::is_same_file(parent, &root).unwrap_or(false)
+                        }) && same_file::is_same_file(&path, root.join(&file)).unwrap_or(false))
+                    {
                         if found.is_some() {
                             return Err("More than one game is open in this folder. Close the extra game and reconnect.".into());
                         }
@@ -651,36 +656,43 @@ impl Link {
 #[derive(Default)]
 pub struct Inventory(Mutex<Option<Link>>);
 impl Inventory {
+    pub fn connected(&self) -> bool {
+        self.0.lock().is_ok_and(|link| link.is_some())
+    }
+
     pub fn reset(&self) {
         if let Ok(mut link) = self.0.lock() {
             *link = None
         }
     }
 }
-#[tauri::command]
-pub async fn inventory(
-    app: tauri::AppHandle,
-    state: State<'_, Companion>,
-    action: String,
-    revision: String,
-    item: u8,
-    quantity: u32,
-) -> Result<Value> {
-    use tauri::Manager;
-    state.editable()?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<Companion>();
-        let lib = state.library.read().map_err(|_| GONE)?;
-        let store = app.state::<Inventory>();
-        let mut slot = store.0.lock().map_err(|_| GONE)?;
+impl Inventory {
+    pub fn handle(&self, root: Option<&Path>, request: Request) -> Result<Value> {
+        let mut slot = self.0.lock().map_err(|_| GONE)?;
+        let (action, revision, item, quantity) = match request {
+            Request::Teleport {
+                action,
+                target,
+                revision,
+            } => {
+                if action == "list" {
+                    return Ok(crate::rooms::list(root, slot.is_some()));
+                }
+                let root = root.ok_or("Choose your game folder in Options first.")?;
+                return teleport::command(&mut slot, root, &action, target, &revision);
+            }
+            Request::Inventory {
+                action,
+                revision,
+                item,
+                quantity,
+            } => (action, revision, item, quantity),
+        };
         if action == "disconnect" {
             *slot = None;
             return Ok(Value::Null);
         }
-        let root = lib
-            .root
-            .as_deref()
-            .ok_or("Choose your Dark Earth folder in Options first.")?;
+        let root = root.ok_or("Choose your Dark Earth folder in Options first.")?;
         if action == "connect" {
             *slot = None;
             *slot = Some(Link::connect(root)?)
@@ -699,9 +711,7 @@ pub async fn inventory(
             }
         }
         reply
-    })
-    .await
-    .map_err(|_| "Could not inspect the game.")?
+    }
 }
 
 #[cfg(test)]

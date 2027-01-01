@@ -62,6 +62,21 @@ use std::{fs, path::PathBuf};
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     let dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    // Native Mac/Linux packages carry the small Windows helper as data.
+    // Guide-only source builds do not require a Windows toolchain.
+    println!("cargo:rerun-if-env-changed=DE_GAME_LINK");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        let link = std::env::var_os("DE_GAME_LINK").map(PathBuf::from);
+        let bytes = link
+            .map(|path| {
+                println!("cargo:rerun-if-changed={}", path.display());
+                let bytes = fs::read(path).expect("Cannot read DE_GAME_LINK");
+                assert!(bytes.starts_with(b"MZ"), "Expected a Windows game link");
+                bytes
+            })
+            .unwrap_or_default();
+        fs::write(dir.join("game-link.exe"), bytes).unwrap();
+    }
     println!("cargo:rerun-if-changed=data/guide.json");
     println!("cargo:rerun-if-changed=ui");
     for (name, bytes) in [

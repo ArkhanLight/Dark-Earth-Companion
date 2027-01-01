@@ -71,41 +71,8 @@ pub fn choose() -> Result<Option<String>, String> {
         picked.map_err(|_| "Could not open this folder. You can paste its path instead.".into())
     }
 }
-// Original PC resources may be copied from DOS discs with upper-case
-// directories and mixed-case filenames. Keep the chosen root verbatim.
-// Only resolve relative names from the embedded indexes, never request URLs.
-fn resolve(root: &Path, relative: &Path) -> Option<PathBuf> {
-    use std::path::Component;
-    if relative
-        .components()
-        .any(|c| !matches!(c, Component::Normal(_)))
-    {
-        return None;
-    }
-    let exact = root.join(relative);
-    if exact.exists() {
-        return Some(exact);
-    }
-    let mut path = root.to_path_buf();
-    for name in relative {
-        let next = path.join(name);
-        path = if next.exists() {
-            next
-        } else {
-            fs::read_dir(&path)
-                .ok()?
-                .flatten()
-                .find(|e| e.file_name().eq_ignore_ascii_case(name))?
-                .path()
-        };
-    }
-    Some(path)
-}
-
-pub fn game_file(root: &Path, name: impl AsRef<Path>) -> Option<PathBuf> {
-    resolve(root, name.as_ref()).filter(|p| p.is_file())
-}
-
+pub use crate::game_paths::game_file;
+use crate::game_paths::resolve;
 pub fn second_disc(root: &Path) -> bool {
     resolve(root, Path::new("Disk 2/dialog")).is_some_and(|p| p.is_dir())
         || game_file(root, "dialog/L39/L39D24.WAV").is_some()

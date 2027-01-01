@@ -36,13 +36,9 @@ const navGroups=[
 ];
 const titles={...views,rooms:'Locations',people:'Characters',raw:'Evidence',fx:'Consequences'};
 const windowsHost=APP.platform==='windows',macHost=APP.platform==='macos';
-if(!windowsHost){
- delete views.teleport;
- delete views.inventory;
-}
 const families={
- rooms:windowsHost?[['rooms','Location guide'],['teleport','Teleport']]:[],
- items:windowsHost?[['items','Catalog'],['inventory','Live inventory']]:[],
+ rooms:[['rooms','Location guide'],['teleport','Teleport']],
+ items:[['items','Catalog'],['inventory','Live inventory']],
  journey:[['journey','Chapter guide'],['routes','All choices'],['home','Main routes']],
  timeline:[['timeline','Timeline'],['world','Story events']],
  people:[['people','Characters & loot'],['ties','Relationships']],
@@ -249,6 +245,11 @@ async function nativeCheck(){
   settings.open(false);
   if(!$('preferences').open||$('gamePath').value!==APP.path)throw Error('options path');
   if($('skipFolder')||$('preferences').querySelector('.prefSave'))throw Error('automatic folder settings');
+  if(!windowsHost){
+   if(!$('wineSettings')||$('updateAction'))throw Error('platform options');
+   const wine=await window.__TAURI__.core.invoke('wine_options',{action:'show'});
+   if(typeof wine.built!=='boolean')throw Error('Wine settings');
+  }
   const color=document.documentElement.dataset.color;
   if(!local.get('color',null)&&color!=='jade')throw Error('default theme color');
   const swatches=$('preferences').querySelectorAll('[data-swatch]');
@@ -309,18 +310,14 @@ async function nativeCheck(){
   };
   paletteChecks(['.jtE','.jfilters .chip:not(.active)','.jfilters .active','.jrefs .chip','.noprint']);
   go('rooms',32);
-  if(windowsHost){
-   switchView('teleport');
-   await travelDesk.ready();
-   if(current[1]!==32||!$('travelGo')?.disabled||!$('travelList').querySelector('[data-destination="32"]'))throw Error('offline teleport');
-   switchView('rooms');
-  }else if(families.rooms.length||families.items.length||$('updateAction'))throw Error('platform controls');
+  switchView('teleport');
+  await travelDesk.ready();
+  if(current[1]!==32||!$('travelGo')?.disabled||!$('travelList').querySelector('[data-destination="32"]'))throw Error('offline teleport');
+  switchView('rooms');
   if($('roomlist')?.value!=='32')throw Error('location selection');
-  if(windowsHost){
-   go('inventory');
-   if(!$('ivConnection')||$('ivCatalog').children.length!==98||$('ivView').querySelector('.ivTile[draggable=true]'))throw Error('offline inventory');
-   paletteChecks(['.ivTile','.ivBag>section'],'borderTopColor');
-  }
+  go('inventory');
+  if(!$('ivConnection')||$('ivCatalog').children.length!==98||$('ivView').querySelector('.ivTile[draggable=true]'))throw Error('offline inventory');
+  paletteChecks(['.ivTile','.ivBag>section'],'borderTopColor');
   go('explorer',43);await tracePanel(43);
   if(document.querySelectorAll('.xhop').length!==2||$('via')?.options.length!==3)throw Error('trace');
   hub.close();await new Promise(r=>setTimeout(r,80));await finder();$('xq').value='Kalhi';await searchAll();

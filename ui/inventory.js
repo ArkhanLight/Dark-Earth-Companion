@@ -142,6 +142,7 @@ function makeLiveBag(invoke){
   stop();filter='all';serial++;
   main.innerHTML=`<div id="ivView">
     <div class="ivHead"><h2>Live inventory</h2><div id="ivConnection"></div></div>
+    ${settings.wineHint()}
     <p id="ivHint"></p>
     <div class="ivBag">
      <section data-drop="weapons" id="iv-weapons"></section>

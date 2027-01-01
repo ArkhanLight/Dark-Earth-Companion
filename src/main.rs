@@ -4,9 +4,16 @@ mod assets;
 mod catalog;
 mod film;
 mod gallery;
+mod game_paths;
 mod install;
+#[cfg(not(windows))]
+#[path = "wine.rs"]
+mod inventory;
 #[cfg(windows)]
 mod inventory;
+mod link_request;
+mod live;
+mod rooms;
 #[cfg(windows)]
 mod updates;
 
@@ -74,10 +81,7 @@ async fn save_folder(
         .library
         .write()
         .map_err(|_| "Could not refresh the game library.")? = next;
-    #[cfg(windows)]
     app.state::<inventory::Inventory>().reset();
-    #[cfg(not(windows))]
-    let _ = app;
     Ok(())
 }
 
@@ -107,10 +111,10 @@ fn main() -> tauri::Result<()> {
         changing: Default::default(),
         check,
     });
+    let builder = builder.manage(inventory::Inventory::default());
     #[cfg(windows)]
     let builder = builder
         .manage(updates::Pending::default())
-        .manage(inventory::Inventory::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             pin_window,
@@ -118,8 +122,8 @@ fn main() -> tauri::Result<()> {
             choose_folder,
             save_folder,
             finish_check,
-            inventory::inventory,
-            inventory::teleport::teleport,
+            live::inventory,
+            live::teleport,
             updates::check_update,
             updates::download_update,
             updates::restart_updated,
@@ -131,6 +135,9 @@ fn main() -> tauri::Result<()> {
         choose_folder,
         save_folder,
         finish_check,
+        live::inventory,
+        live::teleport,
+        inventory::wine_options,
     ]);
     builder
         // Keep the 1.0 origin so bookmarks and theme preferences survive an upgrade.

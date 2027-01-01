@@ -23,7 +23,27 @@ const settings=(()=>{
   box.addEventListener('close',()=>clearTimeout(timer));
   apply(theme());color(chosen())
  }
- function open(first){
+ const wineHint=()=>windowsHost?'':'<p class="wineHint">Run Dark Earth in the same Wine prefix. <button class="chip" type="button" onclick="settings.open(false,true)">Wine connection</button></p>';
+ async function wineOptions(action){
+  const area=$('wineSettings'),status=$('wineStatus');
+  if(!area||busy)return;
+  if(action!=='show')setBusy(true);
+  try{
+   const info=await window.__TAURI__.core.invoke('wine_options',{action});
+   if(!area.isConnected)return;
+   $('wineRunner').textContent=info.runner||'Choose your Wine executable';
+   $('winePrefix').textContent=info.prefix||'Choose the folder containing drive_c';
+   $('wineReset').hidden=!info.custom;
+   status.textContent=!info.built?'This build does not include the game link.':info.ready?'Start the game, load a save and click Connect in either live tool.':'Choose your Wine program and an existing game prefix.';
+   if(info.changed){
+    liveBag.syncLink(false);
+    if(current[0]==='inventory')liveBag.render();
+    if(current[0]==='teleport')travelDesk.render(current[1])
+   }
+  }catch(e){status.textContent=String(e)}
+  finally{if(action!=='show')setBusy(false)}
+ }
+ function open(first,wine=false){
   document.body.classList.remove('drawer');
   clearTimeout(timer);
   const current=APP.path||APP.hint||'';
@@ -42,6 +62,14 @@ const settings=(()=>{
     ${APP.path?`<div class="foundFiles"><span>${APP.models} models</span><span>${APP.backgrounds} backgrounds</span><span>${APP.films} cutscenes</span></div>`:''}
     ${partial?'<p class="prefWarning">Some media is missing. Check the game folder, including Disk 2, then select the folder again.</p>':''}
    </div>
+   ${first||windowsHost?'':`<details class="prefGroup wineSettings" id="wineSettings" ${wine?'open':''}>
+    <summary>Wine connection</summary>
+    <p>For Live inventory and Teleport, use the same Wine program and prefix as Dark Earth. For Proton, choose its <b>files/bin/wine</b> and the game’s <b>pfx</b> folder. Changing either disconnects the game.</p>
+    <div><span>Wine program<small id="wineRunner"></small></span><button type="button" data-wine="runner">Choose program…</button></div>
+    <div><span>Wine prefix<small id="winePrefix"></small></span><button type="button" data-wine="prefix">Choose folder…</button></div>
+    <p role="status" id="wineStatus"></p>
+    <button id="wineReset" data-wine="reset" type="button" hidden>Use automatic detection</button>
+   </details>`}
    <div class="prefGroup appearance"><div><b>Theme</b><p>Saved on this computer.</p></div>
     <div class="themeSwitch" role="group" aria-label="Theme">
      <button type="button" data-mode="dark"><span aria-hidden="true">☾</span> Dark</button><button type="button" data-mode="light"><span aria-hidden="true">☀</span> Light</button>
@@ -92,7 +120,12 @@ const settings=(()=>{
    if(!first&&path()&&path()!==APP.path)timer=setTimeout(save,850)
   };
   apply(theme());color(chosen());box.showModal();updates.options();
-  (first&&current?box.querySelector('.prefSave'):$('browseFolder')).focus()
+  (first&&current?box.querySelector('.prefSave'):$('browseFolder')).focus();
+  if($('wineSettings')){
+   box.querySelectorAll('[data-wine]').forEach(b=>b.onclick=()=>wineOptions(b.dataset.wine));
+   wineOptions('show');
+   if(wine)$('wineSettings').scrollIntoView({block:'nearest'})
+  }
  }
  function setBusy(on){
   busy=on;
@@ -122,5 +155,5 @@ const settings=(()=>{
   $('folderInfo').textContent=error||'';
   (path&&APP.first?box.querySelector('.prefSave'):$('gamePath')).focus()
  }
- return {init,open,result,locked:()=>!!box?.open}
+ return {init,open,result,wineHint,locked:()=>!!box?.open}
 })();

@@ -429,8 +429,10 @@ dependencies = [
  "minisign-verify",
  "miniz_oxide 0.8.9",
  "rfd",
+ "same-file",
  "self-replace",
  "semver",
+ "serde",
  "serde_json",
  "sha2",
  "tauri",
@@ -439,6 +441,17 @@ dependencies = [
  "tempfile",
  "url",
  "webbrowser",
+ "windows",
+]
+
+[[package]]
+name = "dark-earth-game-link"
+version = "1.4.2-beta.1"
+dependencies = [
+ "same-file",
+ "serde",
+ "serde_json",
+ "sha2",
  "windows",
 ]
 

@@ -28,6 +28,7 @@ const travelDesk=(()=>{
     <div class="row"><h2>Teleport</h2><div class="travelLink">
      <span id="travelStatus"></span><button class="chip" id="travelConnect"></button>
     </div></div>
+    ${settings.wineHint()}
     <p class="intro">Choose a destination to preview its entrance. Only the Teleport button moves Arkhan in the game.</p>
     <div class="travelGrid">
      <section class="travelPicker">

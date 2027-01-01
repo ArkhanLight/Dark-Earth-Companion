@@ -3,41 +3,7 @@
 //! The live room number, actor coordinates and story flags are never patched.
 use super::*;
 
-// (destination, doorway to enter from). Avoid forced story scenes, transit
-// scripts, underwater transitions and alternate or incomplete room modules.
-// L24 can force Arkhan's transformation, L34 can set a combat target at
-// entry and L46 starts the scripted ladder sequence. Allow leaving once free.
-const DOORS: &[(u8, u8)] = &[
-    (1, 2),
-    (2, 1),
-    (3, 2),
-    (4, 3),
-    (5, 45),
-    (6, 2),
-    (7, 2),
-    (8, 2),
-    (9, 2),
-    (10, 8),
-    (11, 10),
-    (12, 11),
-    (14, 10),
-    (15, 14),
-    (16, 19),
-    (18, 48),
-    (19, 14),
-    (20, 10),
-    (23, 10),
-    (25, 23),
-    (27, 20),
-    (28, 27),
-    (29, 27),
-    (30, 48),
-    (31, 30),
-    (32, 31),
-    (45, 3),
-    (48, 19),
-    (49, 48),
-];
+use crate::rooms::{door, files};
 const ROOM: usize = 0xb7b04;
 const FRAME: usize = 0x105c78;
 const SCRIPT: usize = 0x105c40;
@@ -65,58 +31,6 @@ enum Field {
     Request = 0xb7278,
 }
 use Field::*;
-
-fn door(target: u8) -> Option<u8> {
-    DOORS
-        .iter()
-        .find(|&&(id, _)| id == target)
-        .map(|&(_, from)| from)
-}
-
-fn files(root: &Path, id: u8) -> bool {
-    module_present(root, id) && room_data(root, id)
-}
-
-fn module_present(root: &Path, id: u8) -> bool {
-    root.join(format!("LIEU{id:02}.DLL"))
-        .metadata()
-        .is_ok_and(|m| m.is_file() && m.len() > 0)
-}
-
-// Both discs use the same structure. Room scripts stay next to the executable,
-// even if only the second disc contains a given room's data.
-fn room_data(root: &Path, id: u8) -> bool {
-    let name = format!("L{id:02}");
-    let dir = root.join("datas").join(&name);
-    // The guide also searches Disk 2. The game expects these files directly
-    // under datas and stops at a Libsys error if they are absent.
-    let present = |p: PathBuf| p.metadata().is_ok_and(|m| m.is_file() && m.len() > 0);
-    if !present(dir.join(format!("{name}.DAT"))) || !present(dir.join(format!("{name}.INF"))) {
-        return false;
-    }
-    // A room preview alone isn't enough. Check the original camera backgrounds,
-    // depth and lighting data, and palettes before asking the game to load it.
-    static CAMERAS: std::sync::LazyLock<std::collections::HashMap<u8, Vec<String>>> =
-        std::sync::LazyLock::new(|| {
-            serde_json::from_str(include_str!("../../data/cameras.json")).unwrap()
-        });
-    CAMERAS.get(&id).is_some_and(|keys| {
-        !keys.is_empty()
-            && keys.iter().all(|key| {
-                let images = dir.join("IMAGES");
-                if !present(images.join(format!("{key}.CIF"))) {
-                    return false;
-                }
-                if !key.starts_with("FL") || !key.ends_with("L0") {
-                    return true;
-                }
-                present(images.join(format!("Z{}.CIF", &key[1..])))
-                    && present(images.join(format!("L{}.CIF", &key[1..])))
-                    && present(dir.join(format!("PAL/{key}.GRD")))
-                    && present(dir.join(format!("PAL/{key}.MAP")))
-            })
-    })
-}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 struct Origin {
@@ -350,72 +264,38 @@ fn travel(link: &mut Link, root: &Path, target: u8, revision: &str) -> Result<Va
     Ok(json!({"requested":target}))
 }
 
-#[tauri::command]
-pub async fn teleport(
-    app: tauri::AppHandle,
-    state: State<'_, Companion>,
-    action: String,
+pub(super) fn command(
+    slot: &mut Option<Link>,
+    root: &Path,
+    action: &str,
     target: u8,
-    revision: String,
+    revision: &str,
 ) -> Result<Value> {
-    use tauri::Manager;
-    if action != "list" {
-        state.editable()?
+    if action == "connect" && slot.is_none() {
+        *slot = Some(Link::connect(root)?);
     }
-    tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<Companion>();
-        let lib = state.library.read().map_err(|_| GONE)?;
-        let store = app.state::<Inventory>();
-        let mut slot = store.0.lock().map_err(|_| GONE)?;
-        if action == "list" {
-            let rooms: Vec<_> = DOORS
-                .iter()
-                .map(|&(id, from)| {
-                    let root = lib.root.as_deref();
-                    let available = root.is_some_and(|p| files(p, id));
-                    let on_disc = !available
-                        && root.is_some_and(|p| {
-                            module_present(p, id) && room_data(&p.join("Disk 2"), id)
-                        });
-                    json!({"id":id,"from":from,"available":available,"onDisc":on_disc})
-                })
-                .collect();
-            return Ok(
-                json!({"rooms":rooms,"linked":slot.is_some(),"installed":lib.root.is_some()}),
-            );
+    let link = slot.as_mut().ok_or("Connect to your game first.")?;
+    if action == "move" {
+        return travel(link, root, target, revision);
+    }
+    if !matches!(action, "status" | "connect") {
+        return Err("Unknown travel action.".into());
+    }
+    let game = match link.game(root, false) {
+        Ok(game) => game,
+        Err(e) => {
+            *slot = None;
+            return Err(e);
         }
-        let root = lib
-            .root
-            .as_deref()
-            .ok_or("Choose your game folder in Options first.")?;
-        if action == "connect" && slot.is_none() {
-            *slot = Some(Link::connect(root)?);
-        }
-        let link = slot.as_mut().ok_or("Connect to your game first.")?;
-        if action == "move" {
-            return travel(link, root, target, &revision);
-        }
-        if !matches!(action.as_str(), "status" | "connect") {
-            return Err("Unknown travel action.".into());
-        }
-        let game = match link.game(root, false) {
-            Ok(game) => game,
-            Err(e) => {
-                *slot = None;
-                return Err(e);
-            }
-        };
-        let room = match game.location() {
-            Ok(room) => room,
-            Err(e) => return Ok(json!({"message":e})),
-        };
-        match game.origin(room) {
-            Ok(origin) => Ok(json!({"room":room,"revision":origin.revision(link)})),
-            Err(e) => Ok(json!({"room":room,"message":e})),
-        }
-    })
-    .await
-    .map_err(|_| "Could not check the current location.")?
+    };
+    let room = match game.location() {
+        Ok(room) => room,
+        Err(e) => return Ok(json!({"message":e})),
+    };
+    match game.origin(room) {
+        Ok(origin) => Ok(json!({"room":room,"revision":origin.revision(link)})),
+        Err(e) => Ok(json!({"room":room,"message":e})),
+    }
 }
 
 #[cfg(test)]
@@ -569,23 +449,6 @@ mod tests {
             assert_eq!(room.camera.get(), 3);
             assert_eq!(room.mirror.get(), 3);
             assert_eq!(room.request.get(), IDLE);
-        }
-    }
-
-    #[test]
-    fn every_destination_has_an_incoming_game_transition() {
-        let guide = crate::catalog::guide_data();
-        let routes = guide["ev"].as_array().unwrap();
-        let mut seen = std::collections::HashSet::new();
-        for &(room, from) in DOORS {
-            assert!(seen.insert(room));
-            assert_ne!(from, room);
-            assert!(guide["roomguide"][room.to_string()].is_array());
-            assert!(
-                routes
-                    .iter()
-                    .any(|e| e[0] == from && e[2][0] == "X" && e[2][1] == room)
-            );
         }
     }
 }

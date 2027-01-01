@@ -85,3 +85,10 @@ body.slim:not(.drawer) #railnav #options{padding-inline:0}
 [data-swatch=sage]{--swatch:#b3d793}
 #setup .prefNote:last-child{margin:13px 0 0}
 html[data-theme=light] .desk #seal,html[data-theme=light] .prefSeal{filter:brightness(.63) saturate(1.5)}
+
+#preferences .wineSettings summary{font-weight:600;cursor:pointer}
+#preferences .wineSettings>div{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
+#preferences .wineSettings small{display:block;overflow-wrap:anywhere;opacity:.85}
+#preferences .wineSettings button{flex-shrink:0}
+.wineHint{font-size:.92em;margin:8px 0}
+.wineHint .chip{margin-left:6px}

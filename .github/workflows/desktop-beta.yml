@@ -3,7 +3,7 @@ name: macOS and Linux beta
 on:
   workflow_dispatch:
   push:
-    branches: [feature/mac-linux]
+    branches: [feature/mac-linux, feature/wine-link]
     tags: ['v*-beta.*']
 
 permissions:
@@ -11,7 +11,52 @@ permissions:
 
 # Keep these builds separate from the signed Windows update channel.
 jobs:
+  helper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test and build the 32-bit Windows game link
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup target add i686-pc-windows-msvc
+          cargo test --locked --release --target i686-pc-windows-msvc -p dark-earth-game-link
+          cargo build --locked --release --target i686-pc-windows-msvc -p dark-earth-game-link
+          $bin = 'target/i686-pc-windows-msvc/release'
+          New-Item -ItemType Directory link
+          Copy-Item "$bin/dark-earth-game-link.exe" link/
+          Copy-Item "$bin/deps/dark_earth_game_link-*.exe" link/test-link.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wine-helper
+          path: link/*.exe
+          retention-days: 7
+          if-no-files-found: error
+  wine:
+    runs-on: ubuntu-24.04
+    needs: helper
+    timeout-minutes: 18
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: wine-helper
+          path: link
+      - name: Exercise both tools in an isolated Wine prefix
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine32:i386 xvfb xauth
+          export WINEARCH=win32 WINEPREFIX="$RUNNER_TEMP/companion-test"
+          xvfb-run -a wineboot --init
+          xvfb-run -a wine link/test-link.exe --test-threads=1
+          printf '%s\n' '{"tool":"teleport","action":"list","target":0,"revision":""}' '{"tool":"inventory","action":"connect","item":0,"quantity":0,"revision":""}' | xvfb-run -a wine link/dark-earth-game-link.exe 'C:\windows' > replies
+          cat replies
+          grep -q '"rooms":' replies
+          grep -q 'Start Dark Earth' replies
   desktop:
+    needs: helper
     strategy:
       fail-fast: false
       matrix:
@@ -30,10 +75,15 @@ jobs:
       CARGO_PROFILE_RELEASE_LTO: 'false'
       CARGO_TERM_COLOR: never
       MACOSX_DEPLOYMENT_TARGET: '12.0'
+      DE_GAME_LINK: ${{ github.workspace }}/link/dark-earth-game-link.exe
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: wine-helper
+          path: link
       - name: Install Linux build and test dependencies
         if: runner.os == 'Linux'
         run: |
@@ -51,6 +101,7 @@ jobs:
             ~/.cargo/git
             target
           key: beta-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: beta-${{ matrix.os }}-
       - name: Compile
         run: cargo build --locked --release
       - uses: actions/cache/save@v6
