@@ -11,13 +11,17 @@ use windows::{
 };
 
 pub fn home() -> PathBuf {
-    dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join(if std::env::args_os().any(|a| a == "--preview-profile") {
+    #[cfg(windows)]
+    let data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    #[cfg(not(windows))]
+    let data = dirs::data_local_dir();
+    data.unwrap_or_else(std::env::temp_dir).join(
+        if std::env::args_os().any(|a| a == "--preview-profile") {
             "Dark Earth Companion Preview"
         } else {
             "Dark Earth Companion"
-        })
+        },
+    )
 }
 
 #[cfg(not(windows))]
@@ -67,21 +71,62 @@ pub fn choose() -> Result<Option<String>, String> {
         picked.map_err(|_| "Could not open this folder. You can paste its path instead.".into())
     }
 }
+// Original PC resources may be copied from DOS discs with upper-case
+// directories and mixed-case filenames. Keep the chosen root verbatim.
+// Only resolve relative names from the embedded indexes, never request URLs.
+fn resolve(root: &Path, relative: &Path) -> Option<PathBuf> {
+    use std::path::Component;
+    if relative
+        .components()
+        .any(|c| !matches!(c, Component::Normal(_)))
+    {
+        return None;
+    }
+    let exact = root.join(relative);
+    if exact.exists() {
+        return Some(exact);
+    }
+    let mut path = root.to_path_buf();
+    for name in relative {
+        let next = path.join(name);
+        path = if next.exists() {
+            next
+        } else {
+            fs::read_dir(&path)
+                .ok()?
+                .flatten()
+                .find(|e| e.file_name().eq_ignore_ascii_case(name))?
+                .path()
+        };
+    }
+    Some(path)
+}
+
+pub fn game_file(root: &Path, name: impl AsRef<Path>) -> Option<PathBuf> {
+    resolve(root, name.as_ref()).filter(|p| p.is_file())
+}
+
+pub fn second_disc(root: &Path) -> bool {
+    resolve(root, Path::new("Disk 2/dialog")).is_some_and(|p| p.is_dir())
+        || game_file(root, "dialog/L39/L39D24.WAV").is_some()
+}
+
 pub fn validate(root: &Path) -> Result<(), String> {
     if !root.is_absolute() || !root.is_dir() {
         return Err("Enter the full path to an existing game folder.".into());
     }
-    if !root.join("datas/dialogue/us/NWDIAL01.TXT").is_file() {
-        let tip = if root.join("dialogue/us/NWDIAL01.TXT").is_file() {
+    if game_file(root, "datas/dialogue/us/NWDIAL01.TXT").is_none() {
+        let tip = if game_file(root, "dialogue/us/NWDIAL01.TXT").is_some() {
             " Select the parent of the datas folder."
         } else {
             ""
         };
         return Err(format!(
-            "Couldn’t find datas\\dialogue\\us\\NWDIAL01.TXT. Choose the English Dark Earth 1.1 folder.{tip}"
+            "Couldn’t find datas/dialogue/us/NWDIAL01.TXT. Choose the English Dark Earth 1.1 folder.{tip}"
         ));
     }
-    if !root.join("objets/OBJETS.CIF").is_file() || !root.join("persos/P01.OME").is_file() {
+    if game_file(root, "objets/OBJETS.CIF").is_none() || game_file(root, "persos/P01.OME").is_none()
+    {
         return Err(
             "This folder is missing the objets or persos game files. Choose the main game folder."
                 .into(),
@@ -119,7 +164,13 @@ fn load_from(dir: &Path) -> (Option<PathBuf>, bool, String) {
     }
     let hint = std::env::var_os("DARK_EARTH_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(r"C:\Dark Earth 1.1"));
+        .unwrap_or_else(|| {
+            if cfg!(windows) {
+                PathBuf::from(r"C:\Dark Earth 1.1")
+            } else {
+                PathBuf::new()
+            }
+        });
     (
         None,
         true,
@@ -152,9 +203,7 @@ fn save_to(dir: &Path, path: &str) -> Result<Option<PathBuf>, String> {
 }
 
 pub fn resource(root: &Path, name: &str) -> Option<PathBuf> {
-    [root.join(name), root.join("Disk 2").join(name)]
-        .into_iter()
-        .find(|f| f.is_file())
+    game_file(root, name).or_else(|| game_file(root, Path::new("Disk 2").join(name)))
 }
 pub fn limited(path: &Path, limit: u64) -> Option<Vec<u8>> {
     if path.metadata().ok()?.len() > limit {
@@ -193,9 +242,11 @@ pub fn populate(root: &Path, data: &mut Value, films: &mut Value) {
             } else {
                 format!("NWDIAL{code}.TXT")
             };
-            let lines = files
-                .entry(file.clone())
-                .or_insert_with(|| read_lines(&root.join("datas/dialogue/us").join(file)));
+            let lines = files.entry(file.clone()).or_insert_with(|| {
+                game_file(root, Path::new("datas/dialogue/us").join(file))
+                    .map(|p| read_lines(&p))
+                    .unwrap_or_default()
+            });
             let row = entry[3].as_u64().unwrap() as usize;
             if !lines
                 .get(row - 1)
@@ -232,7 +283,7 @@ pub fn populate(root: &Path, data: &mut Value, films: &mut Value) {
         }
     }
     for i in 0..100 {
-        if root.join(format!("datas/portrait/P{i:02}.CIF")).is_file() {
+        if game_file(root, format!("datas/portrait/P{i:02}.CIF")).is_some() {
             data["faces"][i.to_string()] = json!(format!("/gallery/portrait{i:02}.gif"));
         }
     }
@@ -240,7 +291,10 @@ pub fn populate(root: &Path, data: &mut Value, films: &mut Value) {
         let ms = f["ms"].as_u64().unwrap();
         let mut words = vec![];
         f["available"] = json!(resource(root, &format!("sc/{key}.CRH")).is_some());
-        for line in read_lines(&root.join(format!("datas/sbt/{key}_US.TXT"))) {
+        let Some(subtitles) = resource(root, &format!("datas/sbt/{key}_US.TXT")) else {
+            continue;
+        };
+        for line in read_lines(&subtitles) {
             let Some((head, body)) = line.split_once('{') else {
                 continue;
             };

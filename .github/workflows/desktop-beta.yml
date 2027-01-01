@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-26
             name: macOS-Apple-Silicon
           - os: macos-15-intel
             name: macOS-Intel
@@ -31,7 +31,7 @@ jobs:
       CARGO_TERM_COLOR: never
       MACOSX_DEPLOYMENT_TARGET: '12.0'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install Linux build and test dependencies
@@ -43,7 +43,7 @@ jobs:
         run: |
           rustup default stable
           rustc --version
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         id: cache
         with:
           path: |
@@ -53,7 +53,7 @@ jobs:
           key: beta-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
       - name: Compile
         run: cargo build --locked --release
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: steps.cache.outputs.cache-hit != 'true'
         with:
           path: |
@@ -65,7 +65,7 @@ jobs:
         run: cargo test --locked --release
       - name: Package and smoke test
         run: bash tools/desktop-beta.sh "${{ matrix.name }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: release/beta/*

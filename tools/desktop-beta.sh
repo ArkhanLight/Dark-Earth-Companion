@@ -53,18 +53,20 @@ Icon=$bin
 Terminal=false
 Categories=Game;Utility;
 EOF
+    deb_version=$(printf '%s' "$version" | sed 's/-/~/')
     cat > "$dir/DEBIAN/control" <<EOF
 Package: $bin
-Version: ${version/-/~}
+Version: $deb_version
 Architecture: $(dpkg --print-architecture)
 Maintainer: ArkhanLight <ArkhanLight@users.noreply.github.com>
 Depends: libwebkit2gtk-4.1-0, libgtk-3-0, gstreamer1.0-plugins-good, xdg-desktop-portal
 Recommends: xdg-desktop-portal-gtk, xdg-utils
 Description: Offline companion for the English PC version of Dark Earth
 EOF
-    ldd "$dir/usr/bin/$bin"
-    timeout 80s dbus-run-session -- xvfb-run -a env WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1 "$dir/usr/bin/$bin" --check
     dpkg-deb --root-owner-group --build "$dir" "$out.deb"
+    dpkg-deb --info "$out.deb"
+    dpkg-deb --extract "$out.deb" release/test-install
+    timeout 80s dbus-run-session -- xvfb-run -a env WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1 "release/test-install/usr/bin/$bin" --check
     tar -czf "$out.tar.gz" -C "$dir/usr/bin" "$bin"
     ;;
   *) exit 2 ;;

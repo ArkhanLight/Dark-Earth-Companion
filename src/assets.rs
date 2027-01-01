@@ -109,8 +109,8 @@ impl Library {
             "models":media.keys().filter(|n|n.ends_with(".mesh")).count(),
             "films":films.as_object().unwrap().values().filter(|v|v["available"]==true).count(),
             "backgrounds":cameras.as_object().unwrap().values().filter_map(|v|v.as_array()).map(Vec::len).sum::<usize>(),
-            "disc2":root.as_ref().is_some_and(|p|p.join("Disk 2/dialog").is_dir() || p.join("dialog/L39/L39D24.WAV").is_file()),
-            "voices":root.as_ref().is_some_and(|p|p.join("dialog/L01/L01D03.WAV").is_file()),
+            "disc2":root.as_deref().is_some_and(install::second_disc),
+            "voices":root.as_ref().is_some_and(|p|install::game_file(p,"dialog/L01/L01D03.WAV").is_some()),
             "platform":std::env::consts::OS,
             "version":env!("CARGO_PKG_VERSION")});
         if root.is_none() {
@@ -225,9 +225,9 @@ impl Library {
             // Only indexed voice filenames can reach the filesystem.
             if let Some(file) = self.catalog.audio.get(id)
                 && let Some(root) = &self.root
-                && let Some(bytes) = install::limited(&root.join(file), 32_000_000).or_else(|| {
-                    install::limited(&root.join(file.strip_prefix("Disk 2").ok()?), 32_000_000)
-                })
+                && let Some(source) = install::game_file(root, file)
+                    .or_else(|| install::game_file(root, file.strip_prefix("Disk 2").ok()?))
+                && let Some(bytes) = install::limited(&source, 32_000_000)
             {
                 return wav(
                     bytes,
@@ -260,6 +260,57 @@ mod tests {
         assert_eq!(&*wav(vec![1, 2, 3], Some("bytes=1-2")).into_body(), &[2, 3]);
         assert_eq!(wav(vec![1], Some("bytes=2-")).status(), 416);
     }
+    #[test]
+    fn mixed_case_game_copy() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("Jeux – Dark Earth 1.1");
+        for file in [
+            "DATAS/DIALOGUE/US/nwdial01.txt",
+            "DATAS/PORTRAIT/p01.cif",
+            "DATAS/L01/images/fl01c0l0.cif",
+            "ObjetS/objets.cif",
+            "PERSOS/p01.ome",
+            "DIALOG/l01/l01d03.wav",
+            "DISK 2/DIALOG/l39/l39d24.wav",
+            "DISK 2/SC/sc01.crh",
+        ] {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, b"fixture").unwrap();
+        }
+        fs::write(
+            root.join("DATAS/DIALOGUE/US/nwdial01.txt"),
+            format!(
+                "{}//Test\r\nL01D03\r\nMixed case dialogue XXX",
+                "\r\n".repeat(16)
+            ),
+        )
+        .unwrap();
+        install::validate(&root).unwrap();
+        assert!(install::game_file(&root, "../secrets").is_none());
+        assert!(install::game_file(&root, &root).is_none());
+        let app = Library::from_folder(Some(root), false, String::new(), true);
+        assert!(app.data.contains("Mixed case dialogue"));
+        assert_eq!(app.options["models"], 1);
+        assert_eq!(app.options["backgrounds"], 1);
+        assert_eq!(app.options["films"], 1);
+        assert_eq!(app.options["disc2"], true);
+        assert_eq!(app.options["voices"], true);
+        for key in [
+            "P01.mesh",
+            "P01.gif",
+            "portrait01.gif",
+            "FL01C0L0.gif",
+            "OBJETS.gif",
+        ] {
+            assert!(app.media[key].is_file(), "{key}");
+        }
+        for id in ["L01D03", "L39D24"] {
+            let req = Request::get(format!("/audio/{id}")).body(vec![]).unwrap();
+            assert_eq!(app.serve(&req).body().as_ref(), b"fixture");
+        }
+    }
+
     #[test]
     fn clean_build() {
         let app = Library::from_folder(None, true, String::new(), false);

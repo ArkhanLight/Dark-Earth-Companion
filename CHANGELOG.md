@@ -4,6 +4,12 @@
 
 This unofficial guide covers the English PC 1.1 edition of *Dark Earth* (1997). It contains full story spoilers. The guide works offline. Dialogue, recordings, models, room views and movies come from your own copy of the game.
 
+## [1.4.2-beta.1](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.4.2-beta.1) · macOS and Linux preview
+
+- Added native builds for Apple silicon, Intel Macs and Linux. Start in guide-only mode or browse to your English PC 1.1 game folder for the original media.
+- Added case-insensitive game resource lookup for copied disc folders, including Disk 2. On Mac, use Command+K to search and Command+B to toggle the sidebar.
+- Live inventory, Teleport and signed automatic updates remain available on Windows. The Windows stable release remains 1.4.1.
+
 ## [1.4.1](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.4.1) · Simpler navigation
 
 - Removed the **Sources & limits** page and its links from the sidebar, Main routes and Evidence. Scene references and script checks remain available in the guide.

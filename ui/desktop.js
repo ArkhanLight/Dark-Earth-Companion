@@ -240,6 +240,12 @@ $('content').addEventListener('error',e=>{
 playthrough.init();settings.init();chromeInit();go('explorer',2);if(APP.first)settings.open(true);
 async function nativeCheck(){
  try{
+  localStorage.setItem('sparta.check','ok');
+  if(localStorage.getItem('sparta.check')!=='ok')throw Error('journal storage');
+  localStorage.removeItem('sparta.check');
+  settings.open(true);
+  if(!$('skipFolder')||!$('browseFolder')||!$('preferences').open)throw Error('first launch options');
+  $('preferences').close();
   settings.open(false);
   if(!$('preferences').open||$('gamePath').value!==APP.path)throw Error('options path');
   if($('skipFolder')||$('preferences').querySelector('.prefSave'))throw Error('automatic folder settings');

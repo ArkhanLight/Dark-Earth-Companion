@@ -1,20 +1,25 @@
-# Dark Earth Companion · 1.4.1
+# Dark Earth Companion
 
-An unofficial Windows guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
+An unofficial guide to **Dark Earth** (1997), written for the English PC 1.1 release. Follow a choice from the thing you do to the line you hear, the person who reacts and the scenes that can change later. **Full story spoilers, including the ending.**
 
 Feel free to join the Dark Earth Discord: https://discord.gg/jnpa9mYfhR
 
 ![The companion’s sun map with chapters and story connections](docs/brain-map.png)
 
+## Choose your download
+
+- **Windows** · [Stable release](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest). Download **Dark-Earth-Companion.exe** for 64-bit Windows with the Microsoft Edge WebView2 Runtime.
+- **macOS and Linux** · [Public beta and installation guide](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.4.2-beta.1). Pick your processor in the release notes. The guide, playthrough journal, save analyzer and local media viewer run as native desktop apps. Live inventory, Teleport and automatic updates are Windows-only. Download future betas from Releases.
+
 ## First launch
 
-1. Download **Dark-Earth-Companion.exe** from the release. Run it on 64-bit Windows with the Microsoft Edge WebView2 Runtime installed.
+1. Launch the companion. You can start with **Use guide only** on any platform.
 2. Select **Browse** or paste the path to your main game folder. Select the folder containing `datas`, `objets` and `persos`. Choose **Open companion**.
 3. Start with **Path explorer**. Use **Options** at the bottom of the sidebar to change the game folder, check what the app found, or choose a color and a light or dark theme. The game folder applies automatically after you browse or finish typing. Invalid paths leave the previous folder intact.
 
 **Use guide only** opens the guide without a game installation. You can connect a folder later. Game text, voice recordings, cutscenes, portraits, models and room images come from your own copy. The app reads these files locally. It does not write to game files or saves. The optional Live inventory editor can change the running game.
 
-## Teleport
+## Teleport (Windows)
 
 1. **Save in a separate slot** and wait until Arkhan can move freely. Close menus and put away any weapon.
 2. Open **Locations → Teleport**. Choose **Connect to game** if you have not already connected through Live inventory.
@@ -28,7 +33,7 @@ There are 29 selected destinations. Special transitions, underwater sequences an
 - **Missing files** means the game’s room script or required data is incomplete. Check your installation, then reopen the tab.
 - For a local two-disc installation, keep the original `Disk 2` folder intact. With Dark Earth closed, copy missing files from its `datas`, `dialog` and `sc` folders into their matching folders in the main game directory. Skip existing files. Reopen Teleport to check the count.
 
-## Live inventory
+## Live inventory (Windows)
 
 **Save in a separate slot before editing.** Editing is experimental. Reading was checked against a running game. Adding objects, changing quantities and undoing edits were tested with a disposable inventory.
 
@@ -43,7 +48,7 @@ The app checks for the recognized 1.1 executable in your configured folder. A di
 
 Adding an object does not set the game's quest flags. Extra copies of unique items or early access to story items can cause inconsistent progress. The save icon and the broken-weapon placeholder are excluded from the catalog. Broken, duplicate and unavailable entries are read-only.
 
-## Updating the companion
+## Updating the Windows companion
 
 Moving from 1.0? Download the latest stable version once and run it. The app keeps your 1.0 folder, bookmarks and theme on the same Windows account. The separate playthrough preview keeps its own data. To use that profile, start the app with `--preview-profile`.
 
@@ -91,14 +96,14 @@ Choose **Track my choices → New run** to start Run 1. The guide explains when 
 
 ## Build from source
 
-Use stable Rust for Windows x64 with the MSVC C++ build tools, Windows SDK and WebView2 Runtime. No game files are required to compile.
+Use stable Rust. On Windows x64, install the MSVC C++ build tools, Windows SDK and WebView2 Runtime. On macOS, install the Xcode command line tools. On Linux, see the [build workflow](.github/workflows/desktop-beta.yml) for the GTK, WebKitGTK 4.1 and Wayland packages. No game files are required to compile.
 
 ```powershell
 cargo test --locked --release
 cargo build --locked --release
 ```
 
-Run `target\release\dark-earth-companion.exe`. To include local media checks, set `DARK_EARTH_DIR` to your game folder before running the tests. The executable also has a hidden `--check` smoke test which uses a separate WebView profile and exits with code zero on success.
+Run `target\release\dark-earth-companion.exe` on Windows or `./target/release/dark-earth-companion` on macOS and Linux. To include local media checks, set `DARK_EARTH_DIR` to your game folder before running the tests. The executable also has a hidden `--check` smoke test which exercises the desktop interface and exits with code zero on success.
 
 The `src` folder contains the Tauri 2 Rust host, search index, read-only media decoders and the Windows live inventory and teleport integration. The `ui` folder contains the desktop interface. The `data` folder contains the guide, script references and action-to-reaction links. The repository and Windows download omit the original game media, dialogue transcripts and save files.
 

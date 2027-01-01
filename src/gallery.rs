@@ -1,5 +1,5 @@
 //! Decode local indexed images and rest-pose model geometry as requested.
-use crate::install::{limited, resource};
+use crate::install::{game_file, limited, resource};
 use serde_json::Value;
 use std::{
     collections::HashMap,
@@ -8,12 +8,13 @@ use std::{
 
 pub fn index(root: &Path, guide: &Value, rooms: &mut Value) -> HashMap<String, PathBuf> {
     let mut keys = HashMap::new();
-    keys.insert("OBJETS.gif".into(), root.join("objets/OBJETS.CIF"));
+    if let Some(file) = game_file(root, "objets/OBJETS.CIF") {
+        keys.insert("OBJETS.gif".into(), file);
+    }
     for (field, folder, prefix) in [("obj", "objets", "OB"), ("people", "persos", "P")] {
         for id in guide[field].as_object().unwrap().keys() {
             let name = format!("{prefix}{:02}", id.parse::<u32>().unwrap());
-            let file = root.join(folder).join(format!("{name}.OME"));
-            if file.is_file() {
+            if let Some(file) = game_file(root, format!("{folder}/{name}.OME")) {
                 keys.insert(format!("{name}.mesh"), file.clone());
                 keys.insert(format!("{name}.gif"), file);
             }
@@ -21,10 +22,9 @@ pub fn index(root: &Path, guide: &Value, rooms: &mut Value) -> HashMap<String, P
     }
     for k in guide["faces"].as_object().unwrap().keys() {
         let n = k.parse::<u32>().unwrap();
-        keys.insert(
-            format!("portrait{n:02}.gif"),
-            root.join(format!("datas/portrait/P{n:02}.CIF")),
-        );
+        if let Some(file) = game_file(root, format!("datas/portrait/P{n:02}.CIF")) {
+            keys.insert(format!("portrait{n:02}.gif"), file);
+        }
     }
     rooms.as_object_mut().unwrap().retain(|_, views| {
         let list = views.as_array_mut().unwrap();
