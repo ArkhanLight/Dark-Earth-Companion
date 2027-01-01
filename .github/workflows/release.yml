@@ -23,7 +23,8 @@ jobs:
         shell: pwsh
         run: |
           $project = cargo metadata --format-version 1 --no-deps --locked | ConvertFrom-Json
-          if ("v$($project.packages[0].version)" -ne $env:GITHUB_REF_NAME) { throw 'Tag and Cargo.toml versions differ' }
+          $app = $project.packages | Where-Object { $_.name -eq 'dark-earth-companion' }
+          if ("v$($app.version)" -ne $env:GITHUB_REF_NAME) { throw 'Tag and Cargo.toml versions differ' }
       - name: Check and test the guide, then build the Windows executable
         shell: pwsh
         run: |

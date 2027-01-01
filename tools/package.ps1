@@ -8,7 +8,7 @@ try {
     if (git status --porcelain) { throw 'Commit the release changes before packaging.' }
     if (!(Test-Path -LiteralPath $SigningKey)) { throw 'Missing local DPAPI signing key.' }
     $project = cargo metadata --format-version 1 --no-deps --locked | ConvertFrom-Json
-    $version = $project.packages[0].version
+    $version = ($project.packages | Where-Object { $_.name -eq 'dark-earth-companion' }).version
     if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable version.' }
     $name = 'Dark-Earth-Companion.exe'
     $exe = Join-Path (Get-Location) "release/$name"

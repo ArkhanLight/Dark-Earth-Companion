@@ -27,7 +27,9 @@ jobs:
           $bin = 'target/i686-pc-windows-msvc/release'
           New-Item -ItemType Directory link
           Copy-Item "$bin/dark-earth-game-link.exe" link/
-          Copy-Item "$bin/deps/dark_earth_game_link-*.exe" link/test-link.exe
+          $tests = cargo test --no-run --message-format json --locked --release --target i686-pc-windows-msvc -p dark-earth-game-link |
+            ForEach-Object { ConvertFrom-Json $_ } | Where-Object { $_.profile.test -and $_.executable }
+          Copy-Item -LiteralPath $tests.executable -Destination link/test-link.exe
       - uses: actions/upload-artifact@v7
         with:
           name: wine-helper

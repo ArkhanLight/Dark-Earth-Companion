@@ -3,7 +3,7 @@
 set -euo pipefail
 name='Dark Earth Companion'
 bin=dark-earth-companion
-version=$(cargo metadata --locked --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
+version=$(cargo metadata --locked --format-version 1 --no-deps | python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"]=="dark-earth-companion"))')
 target=release/beta
 mkdir -p "$target"
 out="$target/Dark-Earth-Companion-$version-$1"
