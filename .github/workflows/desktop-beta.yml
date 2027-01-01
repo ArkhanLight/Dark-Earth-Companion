@@ -38,25 +38,28 @@ jobs:
           if-no-files-found: error
   wine:
     runs-on: ubuntu-24.04
-    needs: helper
+    needs: [helper, desktop]
     timeout-minutes: 18
     steps:
       - uses: actions/download-artifact@v6
         with:
           name: wine-helper
           path: link
+      - uses: actions/download-artifact@v6
+        with:
+          name: linux-link-tests
+          path: link
       - name: Exercise both tools in an isolated Wine prefix
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends wine wine32:i386 xvfb xauth
+          sudo apt-get install -y --no-install-recommends wine wine32:i386 xvfb xauth libwebkit2gtk-4.1-0 libayatana-appindicator3-1
           export WINEARCH=win32 WINEPREFIX="$RUNNER_TEMP/companion-test"
           xvfb-run -a wineboot --init
           xvfb-run -a wine link/test-link.exe --test-threads=1
-          printf '%s\n' '{"tool":"teleport","action":"list","target":0,"revision":""}' '{"tool":"inventory","action":"connect","item":0,"quantity":0,"revision":""}' | xvfb-run -a wine link/dark-earth-game-link.exe 'C:\windows' > replies
-          cat replies
-          grep -q '"rooms":' replies
-          grep -q 'Start Dark Earth' replies
+          chmod +x link/native-tests
+          DE_TEST_PREFIX="$WINEPREFIX" timeout 90s xvfb-run -a link/native-tests --ignored --exact inventory::tests::native_wine_round_trip | tee result.txt
+          grep -q '1 passed' result.txt
   desktop:
     needs: helper
     strategy:
@@ -116,6 +119,18 @@ jobs:
           key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Run Rust tests
         run: cargo test --locked --release
+      - name: Prepare Linux to Wine integration test
+        if: matrix.name == 'Linux-x86_64'
+        run: |
+          tests=$(cargo test --locked --release --no-run --message-format json | python3 -c 'import json,sys; print(next(m["executable"] for m in map(json.loads,sys.stdin) if m.get("executable") and m["profile"]["test"]))')
+          cp "$tests" native-tests
+      - uses: actions/upload-artifact@v7
+        if: matrix.name == 'Linux-x86_64'
+        with:
+          name: linux-link-tests
+          path: native-tests
+          retention-days: 1
+          if-no-files-found: error
       - name: Package and smoke test
         run: bash tools/desktop-beta.sh "${{ matrix.name }}"
       - uses: actions/upload-artifact@v7

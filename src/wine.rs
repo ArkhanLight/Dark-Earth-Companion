@@ -31,8 +31,10 @@ fn valid_prefix(p: &Path) -> bool {
 }
 
 fn valid_runner(p: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
     p.is_absolute()
-        && p.is_file()
+        && p.metadata()
+            .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
         && matches!(
             p.file_name().and_then(|v| v.to_str()),
             Some("wine" | "wine64" | "wine32on64" | "wine-stable" | "wine64-stable")
@@ -89,7 +91,7 @@ impl Settings {
         }
         // Never start system Wine on an unfamiliar prefix (in particular
         // Proton or a CrossOver bottle). Ask which runner owns it first.
-        if prefix != dirs::home_dir().map(|p| p.join(".wine")).as_deref() {
+        if prefix.is_none() || prefix != dirs::home_dir().map(|p| p.join(".wine")).as_deref() {
             return None;
         }
         [
@@ -306,14 +308,15 @@ impl Inventory {
 
 #[tauri::command]
 pub async fn wine_options(action: String, app: AppHandle, state: State<'_, Companion>) -> Reply {
-    if action != "show" {
-        state.editable()?;
+    if action == "show" {
+        let lib = state.library.read().map_err(|_| LOCKED)?;
+        return Ok(Settings::load().view(lib.root.as_deref()));
     }
+    state.editable()?;
     let _lock = state.changing.lock().await;
     tauri::async_runtime::spawn_blocking(move || {
         let mut settings = Settings::load();
         let changed = match action.as_str() {
-            "show" => false,
             "reset" => {
                 settings = Settings::default();
                 true
@@ -360,4 +363,148 @@ pub async fn wine_options(action: String, app: AppHandle, state: State<'_, Compa
     })
     .await
     .map_err(|_| "Could not open Wine settings.")?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::symlink;
+
+    #[test]
+    fn detect_existing_prefix_and_map_the_game_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path();
+        let prefix = base.join("compatdata/1997/pfx");
+        let game = prefix.join("drive_c/Games/Dark Earth 1.1");
+        fs::create_dir_all(&game).unwrap();
+        assert_eq!(prefix_from_game(&game), None);
+        fs::write(prefix.join("system.reg"), b"").unwrap();
+        assert_eq!(prefix_from_game(&game), Some(prefix.clone()));
+        let other = base.join("second drive/Dark Earth");
+        fs::create_dir_all(&other).unwrap();
+        assert_eq!(windows_path(&prefix, &other), None);
+        fs::create_dir_all(prefix.join("dosdevices")).unwrap();
+        symlink(base, prefix.join("dosdevices/z:")).unwrap();
+        symlink(other.parent().unwrap(), prefix.join("dosdevices/d:")).unwrap();
+        assert_eq!(
+            windows_path(&prefix, &game).as_deref(),
+            Some(r"C:\Games\Dark Earth 1.1")
+        );
+        assert_eq!(
+            windows_path(&prefix, &other).as_deref(),
+            Some(r"D:\Dark Earth")
+        );
+    }
+
+    #[test]
+    fn browse_without_launching_wine_and_refuse_disconnected_edits() {
+        let client = Inventory::default();
+        let dir = tempfile::tempdir().unwrap();
+        let root = Some(dir.path());
+        let travel = |action: &str| Request::Teleport {
+            action: action.into(),
+            target: 1,
+            revision: String::new(),
+        };
+        let list = client.handle(root, travel("list")).unwrap();
+        assert_eq!(list["rooms"].as_array().unwrap().len(), 29);
+        assert_eq!(list["linked"], false);
+        assert!(client.handle(root, travel("move")).is_err());
+        assert!(
+            client
+                .handle(
+                    root,
+                    Request::Inventory {
+                        action: "set".into(),
+                        item: 1,
+                        quantity: 1,
+                        revision: String::new()
+                    }
+                )
+                .is_err()
+        );
+        assert!(client.0.lock().unwrap().is_none());
+    }
+
+    #[test]
+    #[ignore = "CI uses an isolated empty Wine prefix with no game"]
+    fn native_wine_round_trip() {
+        let prefix = PathBuf::from(env::var_os("DE_TEST_PREFIX").unwrap());
+        assert!(valid_prefix(&prefix));
+        let folder = tempfile::Builder::new()
+            .prefix("Game folder ")
+            .tempdir_in(prefix.join("drive_c"))
+            .unwrap();
+        let mut client = Session::start(
+            Settings {
+                prefix: Some(prefix.clone()),
+                runner: Some("/usr/bin/wine".into()),
+            },
+            folder.path(),
+        )
+        .unwrap();
+        let travel = |action: &str| Request::Teleport {
+            action: action.into(),
+            target: 1,
+            revision: String::new(),
+        };
+        let (connected, list) = client.send(&travel("list")).unwrap();
+        assert!(!connected);
+        assert_eq!(list.unwrap()["rooms"].as_array().unwrap().len(), 29);
+        let inventory = |action: &str| Request::Inventory {
+            action: action.into(),
+            item: 1,
+            quantity: 2,
+            revision: String::new(),
+        };
+        for request in [
+            inventory("connect"),
+            travel("connect"),
+            inventory("set"),
+            travel("move"),
+        ] {
+            let (connected, result) = client.send(&request).unwrap();
+            assert!(!connected);
+            let error = result.unwrap_err();
+            assert!(
+                error.starts_with("Start Dark Earth") || error.starts_with("Connect to your game"),
+                "{error}"
+            );
+        }
+        // An unrelated build in the selected folder must be detected and
+        // refused before either tool can touch it. Use a second copy of this
+        // helper in the disposable prefix, never a user's game.
+        let candidate = folder.path().join("dkev.exe");
+        fs::write(&candidate, EXE).unwrap();
+        let mut other = Command::new("/usr/bin/wine")
+            .env("WINEPREFIX", &prefix)
+            .arg(&candidate)
+            .arg(r"C:\windows")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut input = other.stdin.take().unwrap();
+        let mut output = BufReader::new(other.stdout.take().unwrap());
+        serde_json::to_writer(&mut input, &inventory("disconnect")).unwrap();
+        writeln!(input).unwrap();
+        let mut line = String::new();
+        output.read_line(&mut line).unwrap();
+        assert!(line.starts_with("DE1 "));
+        for request in [inventory("connect"), travel("connect")] {
+            let (connected, result) = client.send(&request).unwrap();
+            let error = result.unwrap_err();
+            assert!(
+                !connected && error.contains("build is not supported"),
+                "{error}"
+            );
+        }
+        drop(input);
+        assert!(other.wait().unwrap().success());
+        let (connected, result) = client.send(&inventory("disconnect")).unwrap();
+        assert!(!connected && result.unwrap().is_null());
+        let tmp = client._folder.path().to_owned();
+        drop(client);
+        assert!(!tmp.exists());
+    }
 }

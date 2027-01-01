@@ -9,7 +9,7 @@ Feel free to join the Dark Earth Discord: https://discord.gg/jnpa9mYfhR
 ## Choose your download
 
 - **Windows** · [Stable release](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/latest). Download **Dark-Earth-Companion.exe** for 64-bit Windows with the Microsoft Edge WebView2 Runtime.
-- **macOS and Linux** · [Public beta and installation guide](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.4.2-beta.1). Pick your processor in the release notes. The guide, playthrough journal, save analyzer and local media viewer run as native desktop apps. Live inventory, Teleport and automatic updates are Windows-only. Download future betas from Releases.
+- **macOS and Linux** · [Public beta and installation guide](https://github.com/ArkhanLight/Dark-Earth-Companion/releases/tag/v1.4.2-beta.1). Pick your processor in the release notes. The guide, playthrough journal, save analyzer and local media viewer run as native desktop apps. Live inventory and Teleport have experimental Wine support. Download updates for these builds from Releases.
 
 ## First launch
 
@@ -19,7 +19,18 @@ Feel free to join the Dark Earth Discord: https://discord.gg/jnpa9mYfhR
 
 **Use guide only** opens the guide without a game installation. You can connect a folder later. Game text, voice recordings, cutscenes, portraits, models and room images come from your own copy. The app reads these files locally. It does not write to game files or saves. The optional Live inventory editor can change the running game.
 
-## Teleport (Windows)
+## Connect a running game on macOS or Linux
+
+The guide runs natively. **Live inventory and Teleport are experimental** and share a small Windows helper that runs alongside the game in Wine. The companion starts it when you choose **Connect to game**. Reading game files, watching films and using the guide do not require Wine.
+
+1. Choose the exact English PC 1.1 folder you run, including `dkev.exe` or `dkev_debug.exe`. Launch Dark Earth as usual. **Save in a separate slot** and return to normal play.
+2. Open **Options → Wine connection**. A standard installation in `~/.wine` can be detected automatically. Check both paths before connecting.
+3. For a custom setup, select the same **Wine program** and **Wine prefix** you use for the game. The prefix is the existing folder containing `drive_c` and `system.reg`. For Proton, try that version’s `files/bin/wine` and the game’s `compatdata/<id>/pfx`. For CrossOver, use its Wine program and the matching bottle. If the file picker hides the path on Mac, press Shift+Command+G to enter it.
+4. Choose **Items → Live inventory → Connect to game**. Check the displayed items against Arkhan’s bag before editing. **Locations → Teleport** shares that connection. If you change the Wine settings, reconnect.
+
+The Wine environment must run 32-bit Windows programs and see both the game and the helper. Proton, CrossOver, sandboxed launchers and ARM translation setups can differ. If connecting fails, check that you selected the running installation and the same Wine environment. A game in a separate Windows virtual machine needs the Windows companion inside that machine. The native guide can still use a copy of the game folder.
+
+## Teleport
 
 1. **Save in a separate slot** and wait until Arkhan can move freely. Close menus and put away any weapon.
 2. Open **Locations → Teleport**. Choose **Connect to game** if you have not already connected through Live inventory.
@@ -33,9 +44,9 @@ There are 29 selected destinations. Special transitions, underwater sequences an
 - **Missing files** means the game’s room script or required data is incomplete. Check your installation, then reopen the tab.
 - For a local two-disc installation, keep the original `Disk 2` folder intact. With Dark Earth closed, copy missing files from its `datas`, `dialog` and `sc` folders into their matching folders in the main game directory. Skip existing files. Reopen Teleport to check the count.
 
-## Live inventory (Windows)
+## Live inventory
 
-**Save in a separate slot before editing.** Editing is experimental. Reading was checked against a running game. Adding objects, changing quantities and undoing edits were tested with a disposable inventory.
+**Save in a separate slot before editing.** Editing is experimental. Reading was checked against a running game on Windows. The Mac and Linux betas still need in-game testing. Adding objects, changing quantities and undoing edits were tested with a disposable inventory.
 
 1. Select the folder with your English **Dark Earth 1.1** installation in **Options**. Start the game and load a save.
 2. Open **Items → Live inventory → Connect to game**. Connecting reads what Arkhan carries. Weapons include ammunition. Items in hand are marked. The inventory tool writes only when you edit an item or choose Undo.
@@ -105,7 +116,9 @@ cargo build --locked --release
 
 Run `target\release\dark-earth-companion.exe` on Windows or `./target/release/dark-earth-companion` on macOS and Linux. To include local media checks, set `DARK_EARTH_DIR` to your game folder before running the tests. The executable also has a hidden `--check` smoke test which exercises the desktop interface and exits with code zero on success.
 
-The `src` folder contains the Tauri 2 Rust host, search index, read-only media decoders and the Windows live inventory and teleport integration. The `ui` folder contains the desktop interface. The `data` folder contains the guide, script references and action-to-reaction links. The repository and Windows download omit the original game media, dialogue transcripts and save files.
+By default, source builds on macOS and Linux omit the Windows helper. To include it, build `cargo build --release --locked --target i686-pc-windows-msvc -p dark-earth-game-link` on Windows with the matching Rust target installed. Before compiling the native app, set `DE_GAME_LINK` to the full path of that build’s `dark-earth-game-link.exe` on the Mac or Linux machine. The [desktop workflow](.github/workflows/desktop-beta.yml) builds and embeds it in each download.
+
+The `src` folder contains the Tauri 2 Rust host, search index, read-only media decoders and the Windows live inventory and teleport integration. The `ui` folder contains the desktop interface. The `data` folder contains the guide, script references and action-to-reaction links. The repository and downloads omit the original game media, dialogue transcripts and save files.
 
 See [Publishing a release](docs/releasing.md) for maintainer-only signing and publishing instructions.
 
